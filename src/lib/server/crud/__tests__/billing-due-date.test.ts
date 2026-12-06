@@ -3,8 +3,6 @@ import { eq } from "drizzle-orm";
 import { db } from "#lib/server/db/index.js";
 import { billingInfo } from "#lib/server/db/schema/index.js";
 import { createBillingInfoLogic, updateBillingInfoLogic } from "../billing-logic";
-import { importBillingHandler } from "#lib/server/data-import.js";
-import { parseImportItems } from "#lib/validators/import.js";
 import { createUser } from "./helpers/factories";
 import { addUser } from "../user-crud";
 
@@ -54,12 +52,5 @@ describe("billing due date", () => {
 
     await updateBillingInfoLogic({ ...update, dueDate: "" }, userId);
     expect(await storedDueDate(created.id)).toBeNull();
-  });
-
-  it("comes through an import", async () => {
-    const userId = await owner();
-    const items = parseImportItems([{ ...bill, dueDate: "2026-06-10" }]);
-    const { created } = await importBillingHandler(items, userId);
-    expect((await storedDueDate(created[0].id))?.toISOString()).toBe("2026-06-10T00:00:00.000Z");
   });
 });

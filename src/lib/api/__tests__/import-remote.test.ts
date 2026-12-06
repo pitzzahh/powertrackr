@@ -17,7 +17,8 @@ vi.mock("cloudflare:workers", () => ({
   },
 }));
 
-import { importBillingFile } from "#lib/api/import.remote.js";
+import { importBackupFile } from "#lib/api/import.remote.js";
+import { isImportConfirmed } from "#lib/validators/import.js";
 import { addUser } from "#lib/server/crud/user-crud.js";
 import { addSession } from "#lib/server/crud/session-crud.js";
 import { createUser, createSession } from "#lib/server/crud/__tests__/helpers/factories.js";
@@ -54,13 +55,13 @@ beforeEach(() => {
   state.env = {};
 });
 
-describe("importBillingFile", () => {
+describe("importBackupFile", () => {
   it("refuses once the import rate limit is hit", async () => {
     await signIn();
     state.env = { IMPORT_RATE_LIMITER: { limit: async () => ({ success: false }) } };
 
     await expect(
-      (importBillingFile as unknown as Handler)({ file: emptyFile() }, issues)
+      (importBackupFile as unknown as Handler)({ file: emptyFile(), confirm: "REPLACE" }, issues)
     ).rejects.toSatisfy(
       (e) => isValidationError(e) && e.issues[0]?.message.startsWith("Too many imports")
     );
@@ -71,7 +72,13 @@ describe("importBillingFile", () => {
     await signIn(owner.id);
 
     await expect(
-      (importBillingFile as unknown as Handler)({ file: emptyFile() }, issues)
+      (importBackupFile as unknown as Handler)({ file: emptyFile(), confirm: "REPLACE" }, issues)
     ).rejects.toSatisfy((e) => isHttpError(e) && e.status === 403);
+  });
+
+  it("requires the typed confirmation phrase before any data is replaced", () => {
+    expect(isImportConfirmed({ file: emptyFile(), confirm: "REPLACE" })).toBe(true);
+    expect(isImportConfirmed({ file: emptyFile(), confirm: "replace" })).toBe(false);
+    expect(isImportConfirmed({ file: emptyFile() })).toBe(false);
   });
 });

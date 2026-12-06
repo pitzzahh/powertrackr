@@ -1,14 +1,8 @@
-import type { BillingInfo } from "#lib/types/billing-info.js";
 import type { Infer } from "#lib/validators/shared.js";
-import type { IMPORT_BILL_FORM_SCHEMA } from "#lib/validators/import.js";
+import type { BACKUP_SCHEMA } from "#lib/validators/import.js";
 
-export type ImportBillingItem = Infer<typeof IMPORT_BILL_FORM_SCHEMA>;
+/** A parsed full backup (dates as `Date`). */
+export type Backup = Infer<typeof BACKUP_SCHEMA>;
 
-export type ImportBillingResult = {
-  created: BillingInfo[];
-  /** Sub-meter labels that matched no tenant and were skipped. */
-  skipped: { label: string }[];
-};
-
-/** Row counts of a generated backup. */
-export type ExportPreview = { billingInfos: number; subMeters: number; payments: number };
+/** Row counts per table, for previews and the restore result. */
+export type BackupCounts = { [K in keyof Backup["data"]]: number };

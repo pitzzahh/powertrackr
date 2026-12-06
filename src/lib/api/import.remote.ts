@@ -1,76 +1,64 @@
-import { form } from "$app/server";
-import { IMPORT_BILLING_FILE_SCHEMA, parseImportItems } from "#lib/validators/import.js";
+import { form, query } from "$app/server";
+import { IMPORT_BACKUP_FILE_SCHEMA, parseBackup } from "#lib/validators/import.js";
 import { requireAuth } from "#lib/server/auth.js";
 import { error, invalid } from "@sveltejs/kit";
 import { env } from "cloudflare:workers";
 import { isRateLimited } from "#lib/server/rate-limit.js";
-import { importBillingHandler } from "#lib/server/data-import.js";
+import { exportBackup, restoreBackup } from "#lib/server/data-backup.js";
+import { countBackup } from "#lib/utils/backup.js";
+import type { Backup, BackupCounts } from "#lib/types/import.js";
 import { refreshBillingData } from "./billing-refresh";
 
-/**
- * Remote form that accepts a single file upload (multipart/form-data).
- * The uploaded file must be JSON containing an array of billing items (or an
- * object with an `items` array). The whole file is validated before anything
- * is written; items are then saved oldest-first, one batch each (see
- * `importBillingHandler`), so a failure reports how many were already saved.
- */
-export const importBillingFile = form(IMPORT_BILLING_FILE_SCHEMA, async (payload, issues) => {
-  const {
-    user,
-    session: { userId },
-  } = requireAuth();
+function requireOwner() {
+  const { user } = requireAuth();
   if (user.ownerId) error(403, "Tenant accounts cannot access billing data");
+  return user.id;
+}
+
+/** A full backup of the signed-in owner's data (tenants and all billing data). */
+export const getBackup = query(async (): Promise<Backup> => exportBackup(requireOwner()));
+
+/** Row counts of what an import would delete right now. */
+export const getBackupCounts = query(async (): Promise<BackupCounts> =>
+  countBackup((await exportBackup(requireOwner())).data)
+);
+
+/**
+ * Restore a backup file: DELETES all of the owner's current tenants and billing
+ * data and replaces it with the file's, atomically. The client confirms twice;
+ * `confirm` must still carry the typed phrase, so a stray submit cannot wipe data.
+ */
+export const importBackupFile = form(IMPORT_BACKUP_FILE_SCHEMA, async ({ file }, issues) => {
+  const userId = requireOwner();
 
   // Checked before reading the file: the parse and batch writes are the expensive part
   if (await isRateLimited(env.IMPORT_RATE_LIMITER, userId)) {
     invalid(issues.file("Too many imports. Please wait a minute and try again."));
   }
 
-  const file = payload.file as File | undefined;
-
-  if (!file) {
-    // Attach an issue to the `file` field so the client can display it
-    invalid(issues.file("No file uploaded"));
-  }
-
-  let text: string;
-  try {
-    text = await file.text();
-  } catch {
-    invalid(issues.file("Failed to read uploaded file"));
-  }
-
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(await file.text());
   } catch {
-    invalid(issues.file("Uploaded file is not valid JSON"));
+    invalid(issues.file("The file is not valid JSON. Choose a backup exported from PowerTrackr."));
   }
 
-  // Accept either an array or an object with an `items` array
-  let items: unknown[] = [];
-  if (Array.isArray(parsed)) {
-    items = parsed;
-  } else if (
-    parsed &&
-    typeof parsed === "object" &&
-    Array.isArray((parsed as { items?: unknown[] }).items)
-  ) {
-    items = (parsed as { items: unknown[] }).items;
-  } else {
-    invalid(
-      issues.file("JSON must be an array of billing items or an object with an `items` array")
-    );
-  }
+  const result = parseBackup(parsed);
+  if (!result.success) invalid(...result.errors.map((e) => issues.file(e)));
 
   try {
-    const validated = parseImportItems(items);
-    const result = await importBillingHandler(validated, userId);
+    const counts = await restoreBackup(userId, result.backup);
     refreshBillingData();
-    return result;
+    return counts;
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    // Surface validation/domain errors as a file-level issue where possible
-    invalid(issues.file(msg || "Failed to import billing data"));
+    console.error("Backup restore failed", err);
+    const unique = String((err as { cause?: unknown })?.cause ?? err).includes("UNIQUE");
+    invalid(
+      issues.file(
+        unique
+          ? "Nothing was changed: a tenant email or id in this backup is already used by another account."
+          : "Nothing was changed: the import failed. Your current data is untouched."
+      )
+    );
   }
 });
