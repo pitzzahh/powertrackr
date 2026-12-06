@@ -1,7 +1,9 @@
 import { form } from "$app/server";
 import { IMPORT_BILLING_FILE_SCHEMA, parseImportItems } from "#lib/validators/import.js";
 import { requireAuth } from "#lib/server/auth.js";
-import { invalid } from "@sveltejs/kit";
+import { error, invalid } from "@sveltejs/kit";
+import { env } from "cloudflare:workers";
+import { isRateLimited } from "#lib/server/rate-limit.js";
 import { importBillingHandler } from "#lib/server/data-import.js";
 import { refreshBillingData } from "./billing-refresh";
 
@@ -14,8 +16,15 @@ import { refreshBillingData } from "./billing-refresh";
  */
 export const importBillingFile = form(IMPORT_BILLING_FILE_SCHEMA, async (payload, issues) => {
   const {
+    user,
     session: { userId },
   } = requireAuth();
+  if (user.ownerId) error(403, "Tenant accounts cannot access billing data");
+
+  // Checked before reading the file: the parse and batch writes are the expensive part
+  if (await isRateLimited(env.IMPORT_RATE_LIMITER, userId)) {
+    invalid(issues.file("Too many imports. Please wait a minute and try again."));
+  }
 
   const file = payload.file as File | undefined;
 
