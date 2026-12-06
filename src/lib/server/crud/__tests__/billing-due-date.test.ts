@@ -16,10 +16,20 @@ async function owner() {
 }
 
 const storedDueDate = async (id: string) =>
-  (await db().select({ dueDate: billingInfo.dueDate }).from(billingInfo).where(eq(billingInfo.id, id)))[0]
-    .dueDate;
+  (
+    await db()
+      .select({ dueDate: billingInfo.dueDate })
+      .from(billingInfo)
+      .where(eq(billingInfo.id, id))
+  )[0].dueDate;
 
-const bill = { date: "2026-06-01", totalkWh: 100, balance: 1000, status: "pending" as const, subMeters: [] };
+const bill = {
+  date: "2026-06-01",
+  totalkWh: 100,
+  balance: 1000,
+  status: "pending" as const,
+  subMeters: [],
+};
 
 describe("billing due date", () => {
   it("is saved on create, and absent means none", async () => {

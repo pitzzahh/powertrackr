@@ -35,7 +35,12 @@
       <StatRow label="Due date" value={formatDate(billing.dueDate)} />
     {/if}
     {#if dueHint}
-      <p class={["text-sm font-medium", isOverdue(billing) ? "text-destructive" : "text-warning-strong"]}>
+      <p
+        class={[
+          "text-sm font-medium",
+          isOverdue(billing) ? "text-destructive" : "text-warning-strong",
+        ]}
+      >
         {dueHint}
       </p>
     {/if}

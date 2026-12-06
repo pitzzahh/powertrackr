@@ -76,7 +76,13 @@ describe("BILL_FORM_SCHEMA", () => {
 });
 
 describe("BILL_FORM_SCHEMA due date", () => {
-  const base = { date: "2026-09-01", totalkWh: 200, balance: 2000, status: "pending", subMeters: [] };
+  const base = {
+    date: "2026-09-01",
+    totalkWh: 200,
+    balance: 2000,
+    status: "pending",
+    subMeters: [],
+  };
 
   it("accepts no due date, an empty one, or one on or after the bill date", () => {
     for (const dueDate of [undefined, "", "2026-09-01", "2026-09-15"]) {
