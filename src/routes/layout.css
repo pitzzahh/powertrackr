@@ -1066,3 +1066,13 @@
     --modal-enter-scale: 1;
   }
 }
+
+/* Page navigation (onNavigate in +layout.svelte) swaps instantly; only named elements such as
+   the logo animate. A cross-fade double-exposed both pages, and a fade-in blinked a blank frame.
+   The old snapshot is hidden, or it would sit on top until the logo's animation ends. */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}

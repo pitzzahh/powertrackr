@@ -32,7 +32,7 @@
     Bell,
     ChevronsUpDown,
   } from "#lib/assets/icons.js";
-  import { page } from "$app/state";
+  import { navigating, page } from "$app/state";
   import { onDestroy } from "svelte";
   import * as Avatar from "#lib/components/ui/avatar/index.js";
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
@@ -56,6 +56,8 @@
   const pendingFetch = usePendingFetch();
 
   const collapsed = $derived(sidebar.collapsed && !isMobileSheet);
+  // The target lights up as soon as navigation starts, and only one item is ever lit.
+  const currentPath = $derived(navigating.to?.url.pathname ?? page.url.pathname);
 
   onDestroy(() => {
     sidebar.navItems = sidebar.navItems.map((navItem) => ({
@@ -76,7 +78,7 @@
 >
   {#each sidebar.navItems.filter( (item) => (user?.ownerId ? item.route === "/tenant" : item.route !== "/tenant") ) as item (item.label)}
     {@const Icon = item.icon}
-    {@const isActive = item.active || page.url.pathname === item.route}
+    {@const isActive = currentPath === item.route}
     <Button
       onclick={() => {
         open = false;
