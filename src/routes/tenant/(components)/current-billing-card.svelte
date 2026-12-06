@@ -8,7 +8,7 @@
   import * as Card from "#lib/components/ui/card/index.js";
   import { InvoiceIcon } from "#lib/assets/icons.js";
   import { formatDate, formatEnergy, formatNumber } from "#lib/utils/format.js";
-  import StatRow from "./stat-row.svelte";
+  import StatRow from "#routes/(components)/stat-row.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { describeDue, isOverdue } from "#lib/utils/due.js";
 
@@ -27,16 +27,18 @@
       Your bill for the period of {formatDate(billing.date)}
     </Card.Description>
   </Card.Header>
-  <Card.Content class="space-y-2">
-    <StatRow label="Your reading" value={billing.reading} />
-    <StatRow label="Usage" value={formatEnergy(billing.usageKwh)} />
-    <StatRow label="Rate" value="{formatNumber(billing.payPerkWh)}/kWh" />
-    <StatRow label="Amount charged" value={formatNumber(billing.amount)} />
-    <StatRow label="Paid" value={formatNumber(billing.paid)} />
-    <StatRow label="Remaining" value={formatNumber(billing.remaining)} emphasis />
-    {#if billing.dueDate}
-      <StatRow label="Due date" value={formatDate(billing.dueDate)} />
-    {/if}
+  <Card.Content class="space-y-4">
+    <dl class="divide-y">
+      <StatRow label="Your reading" value={billing.reading} />
+      <StatRow label="Usage" value={formatEnergy(billing.usageKwh)} />
+      <StatRow label="Rate" value="{formatNumber(billing.payPerkWh)}/kWh" />
+      <StatRow label="Amount charged" value={formatNumber(billing.amount)} />
+      <StatRow label="Paid" value={formatNumber(billing.paid)} />
+      <StatRow label="Remaining" value={formatNumber(billing.remaining)} emphasis />
+      {#if billing.dueDate}
+        <StatRow label="Due date" value={formatDate(billing.dueDate)} />
+      {/if}
+    </dl>
     {#if dueHint}
       <p
         class={[

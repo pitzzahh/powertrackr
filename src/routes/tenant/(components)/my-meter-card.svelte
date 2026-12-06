@@ -14,7 +14,7 @@
   import { formatDate, formatNumber } from "#lib/utils/format.js";
   import { updateSubmission } from "#lib/api/tenant.remote.js";
   import { notifyResult } from "#lib/utils/notify.js";
-  import StatRow from "./stat-row.svelte";
+  import StatRow from "#routes/(components)/stat-row.svelte";
 
   let { meter }: MyMeterCardProps = $props();
 
@@ -39,19 +39,21 @@
     </h2>
   </Card.Header>
   <Card.Content class="space-y-6">
-    <StatRow
-      label="Outstanding balance"
-      value={formatNumber(meter.outstanding)}
-      emphasis={meter.outstanding > 0}
-    />
-    <StatRow label="Last billed reading" value={meter.lastBilledReading ?? "—"} />
+    <dl class="divide-y">
+      <StatRow
+        label="Outstanding balance"
+        value={formatNumber(meter.outstanding)}
+        emphasis={meter.outstanding > 0}
+      />
+      <StatRow label="Last billed reading" value={meter.lastBilledReading ?? "—"} />
+    </dl>
 
     {#if meter.latestSubmission}
-      <div class="space-y-4">
+      <div class="space-y-4 border-t pt-5">
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
-            <h3 class="text-sm font-medium">Last submission</h3>
-            <p class="text-sm text-muted-foreground">
+            <h3 class="text-sm text-muted-foreground">Last submission</h3>
+            <p class="text-sm font-medium tabular-nums">
               {meter.latestSubmission.reading} ({formatDate(meter.latestSubmission.createdAt)})
             </p>
           </div>

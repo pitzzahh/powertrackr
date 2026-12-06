@@ -250,8 +250,8 @@ export function historyTableColumns() {
       header: ({ column }) =>
         renderComponent(DataTableColumnHeader<ExtendedBillingInfoTableView, unknown>, {
           column,
-          title: "ACTIONS",
-          class: "font-semibold text-center",
+          title: "Actions",
+          class: "text-center",
         }),
       cell: ({ row }) => {
         return renderComponent(HistoryDataTableRowActions, {
