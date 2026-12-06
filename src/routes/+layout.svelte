@@ -1,4 +1,11 @@
 <script lang="ts">
+  // shortcut: latin subset only (covers PH names incl. ñ); add latin-ext files if other scripts show up
+  import "@fontsource/ibm-plex-sans/latin-400.css";
+  import "@fontsource/ibm-plex-sans/latin-500.css";
+  import "@fontsource/ibm-plex-sans/latin-600.css";
+  import "@fontsource/ibm-plex-sans/latin-700.css";
+  import "@fontsource/ibm-plex-mono/latin-400.css";
+  import "@fontsource/ibm-plex-mono/latin-500.css";
   import "./layout.css";
   import { mode, ModeWatcher, toggleMode } from "mode-watcher";
   import favicon from "#lib/assets/favicon.svg";

@@ -13,8 +13,7 @@
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import { onMount } from "svelte";
 
-  let { table, default_hidden_columns = [] }: DataTableViewOptionsProps<TData> =
-    $props();
+  let { table, default_hidden_columns = [] }: DataTableViewOptionsProps<TData> = $props();
 
   // defaults apply once; after that the user owns column visibility
   onMount(() => {

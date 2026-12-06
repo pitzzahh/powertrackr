@@ -122,7 +122,7 @@
     <ChartArea
       bind:timeRange
       status={billingStore.status}
-      refetch={(cb) => billingStore.refresh().then(cb)}
+      refetch={(cb) => billingStore.reload().then(cb)}
       chartData={billingStore.extendedBillingInfos.map(toAreaChartData)}
     />
   </section>
@@ -131,7 +131,7 @@
     <ChartBar
       bind:timeRange
       status={billingStore.status}
-      refetch={(cb) => billingStore.refresh().then(cb)}
+      refetch={(cb) => billingStore.reload().then(cb)}
       chartData={billingStore.extendedBillingInfos.map(toBarChartData)}
     />
   </section>

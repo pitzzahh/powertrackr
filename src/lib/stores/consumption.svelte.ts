@@ -63,6 +63,14 @@ class ConsumptionState {
     this.fetchData();
   }
 
+  // Re-runs the query on the server; `refresh()` alone only re-reads the cached (possibly failed) result.
+  async reload() {
+    this.setStatus("fetching");
+    // a failed refresh resurfaces in fetchData, which sets the error status
+    await this.query.refresh().catch(() => {});
+    return this.fetchData();
+  }
+
   async fetchData() {
     try {
       const { value } = await this.query;

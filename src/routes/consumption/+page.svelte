@@ -38,7 +38,7 @@
         kWh: info.totalkWh,
       }))}
       status={consumptionStore.status}
-      refetch={() => consumptionStore.fetchData()}
+      refetch={(cb) => consumptionStore.reload().then(cb)}
     />
   </section>
 
