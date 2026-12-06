@@ -1,6 +1,7 @@
 import { db, asNonEmptyBatch } from "#lib/server/db/index.js";
 import type { BatchQuery } from "#lib/types/db.js";
 import { and, between, eq, gt, inArray, isNotNull, isNull, ne, notInArray, sql } from "drizzle-orm";
+import { settle } from "#lib/utils/settlement.js";
 import { billingInfo, payment, tenantReading } from "#lib/server/db/schema/index.js";
 import { getChangedData, omit } from "#lib/utils/mapper.js";
 import type { BillingInfo } from "#lib/types/billing-info.js";
@@ -779,7 +780,8 @@ export async function finalizeBillingInfoLogic(
           reading: s.reading,
           subkWh: usage,
           paymentId: subPaymentId,
-          status: "paid",
+          // Finalizing sets the charge; it stays unpaid until payments are recorded.
+          status: settle(paymentAmount, []).status,
         })
         .where(and(eq(tenantReading.id, s.id), isNull(tenantReading.paymentId), claimedByUs))
         .returning({ id: tenantReading.id })

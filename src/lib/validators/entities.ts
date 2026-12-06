@@ -15,6 +15,7 @@ import {
   readingSubmission,
   session,
   tenantReading,
+  tenantPayment,
   user,
 } from "#lib/server/db/schema/index.js";
 
@@ -42,6 +43,8 @@ export const BILLING_INFO_INSERT_SCHEMA = createInsertSchema(billingInfo);
 
 export const TENANT_READING_SELECT_SCHEMA = createSelectSchema(tenantReading);
 export const TENANT_READING_INSERT_SCHEMA = createInsertSchema(tenantReading);
+
+export const TENANT_PAYMENT_SELECT_SCHEMA = createSelectSchema(tenantPayment);
 
 export const READING_SUBMISSION_SELECT_SCHEMA = createSelectSchema(readingSubmission);
 export const READING_SUBMISSION_INSERT_SCHEMA = createInsertSchema(readingSubmission);

@@ -1,6 +1,7 @@
 import { db } from "#lib/server/db/index.js";
 import { and, eq, inArray, not, type SQL } from "drizzle-orm";
 import { billingInfo, payment, tenantReading } from "#lib/server/db/schema/index.js";
+import type { TenantPaymentEntry } from "#lib/types/payment.js";
 import type { HelperParam, HelperResult } from "#lib/types/helper.js";
 import { generateNotFoundMessage } from "#lib/utils/text.js";
 import type { BillingInfo, NewBillingInfo } from "#lib/types/billing-info.js";
@@ -20,7 +21,11 @@ type BillingInfoQueryOptions = {
 };
 
 async function mapTenantReadingsToDTO(
-  readings: (TenantReadingDTO & { tenant?: User; payment?: Payment })[]
+  readings: (TenantReadingDTO & {
+    tenant?: User;
+    payment?: Payment;
+    payments?: TenantPaymentEntry[];
+  })[]
 ): Promise<TenantReadingDTO[]> {
   return readings.map((reading) => ({
     id: reading.id,
@@ -34,6 +39,11 @@ async function mapTenantReadingsToDTO(
     createdAt: reading.createdAt,
     updatedAt: reading.updatedAt,
     payment: reading.payment,
+    ...(reading.payments && {
+      payments: reading.payments
+        .map(({ id, amount, date }) => ({ id, amount, date }))
+        .sort((a, b) => a.date.getTime() - b.date.getTime()),
+    }),
   }));
 }
 
@@ -73,6 +83,7 @@ export async function getBillingInfoBy(
           with: {
             payment: true,
             tenant: true,
+            payments: true,
           },
         },
       }),

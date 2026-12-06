@@ -30,7 +30,9 @@
     <StatRow label="Your reading" value={billing.reading} />
     <StatRow label="Usage" value={formatEnergy(billing.usageKwh)} />
     <StatRow label="Rate" value="{formatNumber(billing.payPerkWh)}/kWh" />
-    <StatRow label="Amount due" value={formatNumber(billing.amount)} emphasis />
+    <StatRow label="Amount charged" value={formatNumber(billing.amount)} />
+    <StatRow label="Paid" value={formatNumber(billing.paid)} />
+    <StatRow label="Remaining" value={formatNumber(billing.remaining)} emphasis />
     {#if billing.dueDate}
       <StatRow label="Due date" value={formatDate(billing.dueDate)} />
     {/if}

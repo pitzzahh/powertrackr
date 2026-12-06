@@ -12,11 +12,12 @@
   import * as Card from "#lib/components/ui/card/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Pencil, Trash2 } from "#lib/assets/icons.js";
-  import { formatDate } from "#lib/utils/format.js";
+  import { formatDate, formatNumber } from "#lib/utils/format.js";
 
   let { tenant, onedit, ondelete }: TenantCardProps = $props();
 
   const stats = $derived([
+    { label: "Outstanding balance", value: formatNumber(tenant.outstanding) },
     { label: "Last billed reading", value: tenant.lastBilledReading ?? "—" },
     {
       label: "Latest submission",

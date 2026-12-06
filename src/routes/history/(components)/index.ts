@@ -162,7 +162,14 @@ export function historyTableColumns() {
         const status = row.original.status;
         return renderComponent(Badge, {
           title: status,
-          variant: status === "paid" ? "default" : status === "pending" ? "outline" : "destructive",
+          variant:
+            status === "paid"
+              ? "default"
+              : status === "pending"
+                ? "outline"
+                : status === "partial"
+                  ? "secondary"
+                  : "destructive",
           children: createRawSnippet(() => {
             return {
               render: () => `<span>${convertToNormalText(status)}</span>`,

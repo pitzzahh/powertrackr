@@ -89,6 +89,32 @@ describe("submitReading", () => {
     expect(await paymentCount()).toBe(afterFirst);
   });
 
+  it("leaves the charge unpaid: submitting a reading is not paying", async () => {
+    const { owner, tenant } = await seed();
+    // Baseline reading so the submission has real usage, hence a real charge.
+    await createBillingInfoLogic(
+      {
+        date: "2026-08-01",
+        totalkWh: 200,
+        balance: 2000,
+        status: "pending",
+        subMeters: [{ tenantUserId: tenant.id, reading: 10, status: "pending" }],
+      },
+      owner.id
+    );
+    const billing = await pendingBilling(owner.id, tenant.id);
+    await signInAs(tenant);
+
+    await (submitReading as unknown as Handler)({ billingInfoId: billing.id, reading: 50 }, issues);
+
+    const [row] = await db()
+      .select({ status: tenantReading.status, paymentId: tenantReading.paymentId })
+      .from(tenantReading)
+      .where(eq(tenantReading.billingInfoId, billing.id));
+    expect(row.paymentId).not.toBeNull();
+    expect(row.status).toBe("pending");
+  });
+
   it("a billing of another owner is refused", async () => {
     const { owner, tenant } = await seed();
     const other = await seed();

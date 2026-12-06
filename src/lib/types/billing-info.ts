@@ -1,6 +1,6 @@
 import type { User } from "#lib/types/user.js";
 import type { Infer } from "#lib/validators/shared.js";
-import type { Payment } from "#lib/types/payment.js";
+import type { Payment, TenantPaymentEntry } from "#lib/types/payment.js";
 import type {
   BILL_FORM_SCHEMA,
   UPDATE_BILLING_INFO_SCHEMA,
@@ -25,7 +25,10 @@ export type BillingUpdateForm = Infer<typeof UPDATE_BILLING_INFO_SCHEMA>;
 export type TenantReadingDTO = Omit<TenantReading, "status"> & {
   tenantName: string;
   status: Status;
+  /** What the tenant owes for the period (set once the reading is billed). */
   payment?: Payment;
+  /** Money received against `payment`, oldest first (with sub-meter payments only). */
+  payments?: TenantPaymentEntry[];
 };
 
 export type BillingInfoWithSubMeters = BillingInfo & { subMeters: TenantReadingDTO[] };

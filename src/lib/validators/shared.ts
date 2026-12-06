@@ -69,7 +69,8 @@ export const READING_FIELD = v.pipe(
   v.minValue(0, "must be 0 or greater")
 );
 
-export const STATUS_VALUES = ["paid", "pending", "due"] as const;
+// "partial": some money recorded against a tenant charge, not all (derived from tenant payments).
+export const STATUS_VALUES = ["paid", "partial", "pending", "due"] as const;
 export const STATUS_FIELD = v.picklist(STATUS_VALUES);
 // Forms and imports may omit the status: treat that as "pending".
 export const STATUS_WITH_DEFAULT_FIELD = v.fallback(STATUS_FIELD, "pending");

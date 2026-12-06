@@ -11,7 +11,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Loader, Pencil, Zap } from "#lib/assets/icons.js";
   import { fieldInputProps } from "#lib/utils/field.js";
-  import { formatDate } from "#lib/utils/format.js";
+  import { formatDate, formatNumber } from "#lib/utils/format.js";
   import { updateSubmission } from "#lib/api/tenant.remote.js";
   import { notifyResult } from "#lib/utils/notify.js";
   import StatRow from "./stat-row.svelte";
@@ -39,6 +39,11 @@
     </h2>
   </Card.Header>
   <Card.Content class="space-y-6">
+    <StatRow
+      label="Outstanding balance"
+      value={formatNumber(meter.outstanding)}
+      emphasis={meter.outstanding > 0}
+    />
     <StatRow label="Last billed reading" value={meter.lastBilledReading ?? "—"} />
 
     {#if meter.latestSubmission}

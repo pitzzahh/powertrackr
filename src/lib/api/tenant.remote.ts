@@ -9,6 +9,7 @@ import {
   billingInfo,
   user,
   payment,
+  tenantPayment,
 } from "#lib/server/db/schema/index.js";
 import { deleteUserBy, getUserBy } from "#lib/server/crud/user-crud.js";
 import { addUser } from "#lib/server/crud/user-crud.js";
@@ -17,6 +18,8 @@ import { finalizeBillingInfoLogic } from "#lib/server/crud/billing-logic.js";
 import { hashPassword } from "#lib/server/encryption.js";
 import { calculatePayPerKwh } from "#lib";
 import { refreshBillingData } from "./billing-refresh";
+import { settle } from "#lib/utils/settlement.js";
+import { getOutstandingByTenant } from "#lib/server/crud/tenant-payment-logic.js";
 import { error, invalid } from "@sveltejs/kit";
 import {
   CREATE_TENANT_SCHEMA,
@@ -123,12 +126,15 @@ export const getTenants = query(EMPTY_SCHEMA, async (): Promise<TenantWithMeters
     }
   }
 
+  const outstandingByTenant = await getOutstandingByTenant(tenantIds);
+
   return tenants.map((t) => ({
     id: t.id,
     name: t.name,
     email: t.email,
     lastBilledReading: lastBilledByTenant.get(t.id) ?? null,
     latestSubmission: latestSubmissionByTenant.get(t.id) ?? null,
+    outstanding: outstandingByTenant.get(t.id) ?? 0,
   }));
 });
 
@@ -158,6 +164,8 @@ export const getMyMeter = query(EMPTY_SCHEMA, async (): Promise<MyMeter> => {
     .orderBy(desc(readingSubmission.createdAt))
     .limit(1);
 
+  const outstanding = (await getOutstandingByTenant([session.userId])).get(session.userId) ?? 0;
+
   return {
     tenantUserId: session.userId,
     name: authUser.name,
@@ -165,6 +173,7 @@ export const getMyMeter = query(EMPTY_SCHEMA, async (): Promise<MyMeter> => {
     latestSubmission: latestSubmission
       ? { reading: latestSubmission.reading, createdAt: latestSubmission.createdAt }
       : null,
+    outstanding,
   };
 });
 
@@ -235,7 +244,8 @@ export const submitReading = form(
       db().insert(payment).values({ id: subPaymentId, amount, date: new Date() }),
       db()
         .update(tenantReading)
-        .set({ reading, subkWh: usage, paymentId: subPaymentId, status: "paid" })
+        // Submitting is not paying: the charge starts unpaid (a zero charge is settled).
+        .set({ reading, subkWh: usage, paymentId: subPaymentId, status: settle(amount, []).status })
         .where(and(eq(tenantReading.id, pendingRow.id), isNull(tenantReading.reading)))
         .returning({ id: tenantReading.id }),
     ]);
@@ -307,6 +317,7 @@ export const getCurrentBilling = query(EMPTY_SCHEMA, async (): Promise<ComputedB
 
   const [row] = await db()
     .select({
+      id: tenantReading.id,
       billingInfoId: tenantReading.billingInfoId,
       date: billingInfo.date,
       dueDate: billingInfo.dueDate,
@@ -329,6 +340,11 @@ export const getCurrentBilling = query(EMPTY_SCHEMA, async (): Promise<ComputedB
     .limit(1);
 
   if (!row || row.reading == null || row.usageKwh == null) return null;
+  const payments = await db()
+    .select({ amount: tenantPayment.amount })
+    .from(tenantPayment)
+    .where(eq(tenantPayment.tenantReadingId, row.id));
+  const { paid, remaining } = settle(row.amount, payments);
   return {
     billingInfoId: row.billingInfoId,
     date: row.date,
@@ -338,6 +354,9 @@ export const getCurrentBilling = query(EMPTY_SCHEMA, async (): Promise<ComputedB
     usageKwh: row.usageKwh,
     payPerkWh: row.payPerkWh,
     amount: row.amount,
+    paid,
+    // A row marked paid by hand owes nothing even without payment records.
+    remaining: row.status === "paid" ? 0 : remaining,
   };
 });
 

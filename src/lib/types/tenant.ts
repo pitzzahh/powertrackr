@@ -16,12 +16,16 @@ type LatestSubmission = Pick<ReadingSubmission, "reading" | "createdAt">;
 export type TenantWithMeters = Pick<User, "id" | "name" | "email"> & {
   lastBilledReading: TenantReading["reading"];
   latestSubmission: LatestSubmission | null;
+  /** Running balance: unpaid charges across every billed period. */
+  outstanding: number;
 };
 
 export type MyMeter = Pick<User, "name"> & {
   tenantUserId: User["id"];
   lastBilledReading: TenantReading["reading"];
   latestSubmission: LatestSubmission | null;
+  /** Running balance: unpaid charges across every billed period. */
+  outstanding: number;
 };
 
 export type PendingBilling = Pick<BillingInfo, "date"> & {
@@ -38,4 +42,7 @@ export type ComputedBilling = Pick<BillingInfo, "date" | "dueDate" | "payPerkWh"
   reading: NonNullable<TenantReading["reading"]>;
   usageKwh: NonNullable<TenantReading["subkWh"]>;
   amount: number;
+  /** Recorded payments against `amount`, and what is left. */
+  paid: number;
+  remaining: number;
 };
