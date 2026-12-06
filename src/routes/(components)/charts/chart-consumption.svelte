@@ -71,7 +71,7 @@
         </Button>
       </div>
     {:else if chartData.length > 0 && browser}
-      <Chart.Container config={CHART_CONFIG}>
+      <Chart.Container config={CHART_CONFIG} class="aspect-auto h-72 w-full">
         <LineChart
           data={scaledData}
           x="date"

@@ -39,6 +39,12 @@
               with billing entries.
             </li>
             <li>
+              <span class="font-medium text-foreground">Sign-in sessions</span>: for each device you
+              sign in on, its IP address, browser and device (user agent), when the session started
+              and when it was last active. You can see these under Account settings, Security, and
+              sign out any other device there.
+            </li>
+            <li>
               <span class="font-medium text-foreground">Operational data</span> like device info, log
               data, and usage events to keep the service reliable and secure.
             </li>
@@ -67,9 +73,11 @@
         <section class="space-y-3">
           <h2 class="text-lg font-semibold text-foreground">Data retention</h2>
           <p>
-            We retain data as long as your account is active or as needed to provide the service.
-            You can export your data at any time, and request deletion through the in-app support
-            channels.
+            We retain data as long as your account is active or as needed to provide the service. A
+            sign-in session is deleted, with its IP address and device details, when you sign out of
+            it or sign it out from another device. One left unused for 15 to 30 days expires and is
+            deleted the next time it is used or you sign in. You can export your data at any time,
+            and request deletion through the in-app support channels.
           </p>
         </section>
 

@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { FieldGroup, Field, FieldLabel, FieldError } from "#lib/components/ui/field/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
@@ -23,22 +24,24 @@
 
 <form
   class="flex w-full flex-col gap-6"
-  {...recover2FA.enhance(async ({ submit }) => {
-    if (status === "processing") return;
-    status = "processing";
-    const toastId = showLoading("Checking recovery code...");
-    try {
-      await submit();
-      const issues = recover2FA.fields.allIssues?.() || [];
-      if (issues.length > 0) showWarning(issues.map((i) => i.message).join(", "));
-    } catch (e) {
-      const message = isHttpError(e) ? e.body?.message : String(e);
-      showWarning(message || "Failed to use recovery code. Please try again.");
-    } finally {
-      toast.dismiss(toastId);
-      status = "idle";
-    }
-  })}
+  {...recover2FA.enhance(
+    releaseFocusDuringSubmit(async ({ submit }) => {
+      if (status === "processing") return;
+      status = "processing";
+      const toastId = showLoading("Checking recovery code...");
+      try {
+        await submit();
+        const issues = recover2FA.fields.allIssues?.() || [];
+        if (issues.length > 0) showWarning(issues.map((i) => i.message).join(", "));
+      } catch (e) {
+        const message = isHttpError(e) ? e.body?.message : String(e);
+        showWarning(message || "Failed to use recovery code. Please try again.");
+      } finally {
+        toast.dismiss(toastId);
+        status = "idle";
+      }
+    })
+  )}
 >
   <FieldGroup>
     <div class="flex flex-col items-center gap-1 text-center">

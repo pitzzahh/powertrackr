@@ -26,6 +26,7 @@
   import { convertToNormalText } from "#lib/utils/text.js";
   import { onDestroy } from "svelte";
   import type { ExtendedBillingInfoTableView } from "#lib/types/billing-info.js";
+  import { OVERDUE_FILTER } from "#lib/utils/due.js";
 
   let {
     table,
@@ -37,9 +38,13 @@
     search: "",
     where_to_search: "date",
   });
-  const { is_filtered, status_column } = $derived({
+  const { is_filtered, status_column, due_column, overdue_only } = $derived({
     is_filtered: table.atoms.columnFilters.get().length > 0,
     status_column: table.getColumn("status"),
+    due_column: table.getColumn("dueDate"),
+    overdue_only: table.atoms.columnFilters
+      .get()
+      .some((f) => f.id === "dueDate" && f.value === OVERDUE_FILTER),
   });
 
   onDestroy(() => clearTimeout(timeout));
@@ -66,6 +71,17 @@
   <DataTableSearchFilter {table} bind:where_to_search />
   {#if status_column}
     <DataTableFacetedFilter column={status_column} title="Payment Status" options={statuses} />
+  {/if}
+  {#if due_column}
+    <Button
+      variant={overdue_only ? "secondary" : "outline"}
+      size="sm"
+      class="h-8 border-dashed"
+      aria-pressed={overdue_only}
+      onclick={() => due_column.setFilterValue(overdue_only ? undefined : OVERDUE_FILTER)}
+    >
+      Overdue
+    </Button>
   {/if}
   {#if is_filtered}
     <Button

@@ -4,16 +4,25 @@
 type Locals = { user: App.Locals["user"]; session: App.Locals["session"] };
 
 /**
- * `form`/`command` hand back the handler itself; queries become inert stubs.
+ * `form`/`command` hand back the handler itself; queries become inert stubs,
+ * or with `runQueries` call their handler (the result also has a no-op `refresh`).
  * Each result carries the `__.type` tag SvelteKit checks on every
  * `*.remote.ts` export.
  */
-export function remoteServerMock(getEvent: () => unknown) {
+export function remoteServerMock(getEvent: () => unknown, { runQueries = false } = {}) {
   const tag = <T extends object>(fn: T, type: string) => Object.assign(fn, { __: { type } });
   return {
     form: (...args: unknown[]) => tag(args.at(-1) as object, "form"),
     command: (...args: unknown[]) => tag(args.at(-1) as object, "command"),
-    query: () => tag(() => ({ refresh: async () => {} }), "query"),
+    query: (...args: unknown[]) => {
+      const handler = args.at(-1) as (arg: unknown) => Promise<unknown>;
+      return tag(
+        runQueries
+          ? (arg: unknown) => Object.assign(handler(arg), { refresh: async () => {} })
+          : () => ({ refresh: async () => {} }),
+        "query"
+      );
+    },
     getRequestEvent: getEvent,
   };
 }

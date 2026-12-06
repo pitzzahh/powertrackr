@@ -19,7 +19,7 @@
     FieldError,
   } from "#lib/components/ui/field/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
-  import { fieldInputProps } from "#lib/utils/field.js";
+  import { fieldInputProps, releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { cn } from "#lib/utils/style.js";
   import { Loader, MessageCircle } from "#lib/assets/icons.js";
@@ -38,23 +38,25 @@
 </script>
 
 <form
-  {...forgotPassword.enhance(async ({ submit }) => {
-    status = "processing";
-    const toastId = showLoading("Sending password reset email...");
-    try {
-      await submit();
-      showSuccess(
-        "If an account with that email exists, we've sent you a password code and  reset link."
-      );
-    } catch (e) {
-      const message = isHttpError(e) ? e.body.message : String(e);
-      console.log({ e });
-      showError(message || "Failed to send password reset email. Please try again.");
-    } finally {
-      toast.dismiss(toastId);
-      status = "idle";
-    }
-  })}
+  {...forgotPassword.enhance(
+    releaseFocusDuringSubmit(async ({ submit }) => {
+      status = "processing";
+      const toastId = showLoading("Sending password reset email...");
+      try {
+        await submit();
+        showSuccess(
+          "If an account with that email exists, we've sent you a password code and  reset link."
+        );
+      } catch (e) {
+        const message = isHttpError(e) ? e.body.message : String(e);
+        console.log({ e });
+        showError(message || "Failed to send password reset email. Please try again.");
+      } finally {
+        toast.dismiss(toastId);
+        status = "idle";
+      }
+    })
+  )}
   class={cn("flex flex-col gap-6", className)}
   bind:this={ref}
   {...restProps}

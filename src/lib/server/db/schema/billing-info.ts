@@ -11,6 +11,8 @@ export const billingInfo = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
     date: integer("date", { mode: "timestamp_ms" }).notNull(),
+    // Optional. Overdue is derived (due date passed and not paid), never stored.
+    dueDate: integer("due_date", { mode: "timestamp_ms" }),
     totalkWh: integer("total_kWh").notNull(),
     balance: real().notNull(),
     status: text().notNull(),

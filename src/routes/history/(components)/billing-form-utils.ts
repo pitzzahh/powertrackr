@@ -28,7 +28,6 @@ export function toFieldEntries(subMeters: SubMeterForm[]) {
     id: s.isNew ? undefined : s.id,
     tenantUserId: s.tenantUserId,
     reading: s.reading ?? undefined,
-    status: s.status,
   }));
 }
 
@@ -37,11 +36,6 @@ export function subMetersChanged(saved: SubMeterForm[], form: SubMeterForm[]): b
   if (saved.length !== form.length) return true;
   return form.some((s) => {
     const ex = s.id ? saved.find((o) => o.id === s.id) : undefined;
-    return (
-      !ex ||
-      ex.tenantUserId !== s.tenantUserId ||
-      Number(ex.reading) !== Number(s.reading) ||
-      ex.status !== s.status
-    );
+    return !ex || ex.tenantUserId !== s.tenantUserId || Number(ex.reading) !== Number(s.reading);
   });
 }

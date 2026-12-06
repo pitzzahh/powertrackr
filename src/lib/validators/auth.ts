@@ -5,6 +5,7 @@ import {
   NAME_FIELD,
   OTP_CODE_FIELD,
   PASSWORD_FIELD,
+  REQUIRED_MESSAGE,
   TURNSTILE_TOKEN_FIELD,
 } from "./shared.js";
 
@@ -59,7 +60,7 @@ function isSpamEmail(email: string): boolean {
 export const REGISTER_SCHEMA = v.object({
   email: v.pipe(
     EMAIL_FIELD,
-    v.check((email) => !isSpamEmail(email), "Invalid email address")
+    v.check((email) => !isSpamEmail(email), "Use a real, permanent email address.")
   ),
   name: NAME_FIELD,
   password: PASSWORD_FIELD,
@@ -79,14 +80,18 @@ export const TWO_FACTOR_SCHEMA = v.object({ code: OTP_CODE_FIELD });
 
 // generateRandomRecoveryCode(): 10 random bytes, base32 = 16 characters.
 export const RECOVER_2FA_SCHEMA = v.object({
-  recoveryCode: v.pipe(v.string(), v.trim(), v.length(16, "Recovery codes are 16 characters")),
+  recoveryCode: v.pipe(
+    v.string("Recovery code is required."),
+    v.trim(),
+    v.length(16, "Recovery codes are 16 characters.")
+  ),
 });
 
 export const GENERATE_2FA_SECRET_SCHEMA = v.object({});
 
 export const VERIFY_2FA_SCHEMA = v.object({
   code: OTP_CODE_FIELD,
-  secret: v.pipe(v.string(), v.minLength(1)),
+  secret: v.pipe(v.string(REQUIRED_MESSAGE), v.nonEmpty(REQUIRED_MESSAGE)),
 });
 
 export const DISABLE_2FA_SCHEMA = TWO_FACTOR_SCHEMA;

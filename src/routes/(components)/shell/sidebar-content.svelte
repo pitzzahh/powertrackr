@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { Button, buttonVariants } from "#lib/components/ui/button/index.js";
   import { cn } from "#lib/utils/style.js";
   import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
@@ -66,7 +67,7 @@
 
 <nav
   class={[
-    "flex flex-col gap-4",
+    "flex flex-col gap-1",
     {
       "justify-center": collapsed,
       "items-center": collapsed,
@@ -105,7 +106,7 @@
   {/each}
 </nav>
 
-<div class="mt-auto flex flex-col gap-4">
+<div class="mt-auto flex flex-col gap-1">
   <Separator class="my-2" orientation="horizontal" />
 
   <SettingsDialog {collapsed} />
@@ -179,15 +180,15 @@
 
 <div class="flex justify-center">
   <Button
-    variant="outline"
+    variant="ghost"
     onclick={() => sidebar.toggleCollapse()}
     size={collapsed ? "icon" : "default"}
     aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
     title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
     class={cn([
-      "mt-4",
+      "mt-2 text-muted-foreground",
       {
-        "w-full": !collapsed,
+        "w-full justify-start": !collapsed,
       },
     ])}
   >
@@ -217,15 +218,17 @@
     <AlertDialog.Footer class="flex flex-row justify-end gap-2">
       <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
       <form
-        {...signout.enhance(({ submit }) => {
-          const toastId = showLoading("Logging out");
-          status = "processing";
-          submit().finally(() => {
-            status = "idle";
-            toast.dismiss(toastId);
-            showSuccess("Logged out successfully");
-          });
-        })}
+        {...signout.enhance(
+          releaseFocusDuringSubmit(({ submit }) => {
+            const toastId = showLoading("Logging out");
+            status = "processing";
+            submit().finally(() => {
+              status = "idle";
+              toast.dismiss(toastId);
+              showSuccess("Logged out successfully");
+            });
+          })
+        )}
         class="flex"
       >
         <AlertDialog.Action type="submit" aria-busy={status === "processing"}>

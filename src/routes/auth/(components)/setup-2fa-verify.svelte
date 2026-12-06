@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as QRCode from "#lib/components/ui/qr-code/index.js";
   import OtpCodeInput from "#lib/components/otp-code-input.svelte";
@@ -40,19 +41,21 @@
     </p>
     <form
       class="mt-4"
-      {...verify2FA.enhance(async ({ submit }) => {
-        if (busy) return;
-        busy = true;
-        const ok = await notifyResult({
-          loading: "Verifying code...",
-          success: "2FA enabled successfully!",
-          failure: "Failed to verify code",
-          run: submit,
-          issues: () => verify2FA.fields.allIssues(),
-        });
-        busy = false;
-        if (ok && verify2FA.result?.recoveryCode) oncomplete(verify2FA.result.recoveryCode);
-      })}
+      {...verify2FA.enhance(
+        releaseFocusDuringSubmit(async ({ submit }) => {
+          if (busy) return;
+          busy = true;
+          const ok = await notifyResult({
+            loading: "Verifying code...",
+            success: "2FA enabled successfully!",
+            failure: "Failed to verify code",
+            run: submit,
+            issues: () => verify2FA.fields.allIssues(),
+          });
+          busy = false;
+          if (ok && verify2FA.result?.recoveryCode) oncomplete(verify2FA.result.recoveryCode);
+        })
+      )}
     >
       <input {...verify2FA.fields.secret.as("hidden", secret)} />
       <div class="flex flex-col items-center gap-4">

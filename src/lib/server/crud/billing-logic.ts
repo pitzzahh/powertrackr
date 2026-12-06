@@ -1,12 +1,15 @@
 import { db, asNonEmptyBatch } from "#lib/server/db/index.js";
 import type { BatchQuery } from "#lib/types/db.js";
 import { and, between, eq, gt, inArray, isNotNull, isNull, ne, notInArray, sql } from "drizzle-orm";
-import { billingInfo, payment, tenantReading } from "#lib/server/db/schema/index.js";
+import { settle } from "#lib/utils/settlement.js";
+import { billingInfo, payment, tenantPayment, tenantReading } from "#lib/server/db/schema/index.js";
+import { syncTenantStatus } from "./tenant-status.js";
 import { getChangedData, omit } from "#lib/utils/mapper.js";
 import type { BillingInfo } from "#lib/types/billing-info.js";
 import type {
   BillingCreateForm,
   BillingSubMeterForm,
+  CreateSettlement,
   BillingUpdateForm,
 } from "#lib/types/billing-info.js";
 import type { TenantReadingDTO } from "#lib/types/billing-info.js";
@@ -57,10 +60,12 @@ async function resolveTenants(
  */
 export async function createBillingInfoLogic(
   data: BillingCreateForm,
-  userId: string
+  userId: string,
+  settlement: CreateSettlement = {}
 ): Promise<BillingInfo> {
   const { date, totalkWh, balance, status, subMeters } = data;
   const payPerkWh = calculatePayPerKwh(balance, totalkWh);
+  const dueDate = toDueDate(data.dueDate);
 
   const user = await db().query.user.findFirst({ where: { id: userId } });
   if (user?.ownerId) {
@@ -94,6 +99,7 @@ export async function createBillingInfoLogic(
           id: billingInfoId,
           userId,
           date: new Date(date),
+          dueDate,
           totalkWh,
           balance,
           status,
@@ -102,13 +108,14 @@ export async function createBillingInfoLogic(
         .returning(),
     ];
 
-    for (const { entry, tenant } of resolved) {
+    for (const { tenant } of resolved) {
       batchQueries.push(
         database.insert(tenantReading).values({
           id: crypto.randomUUID(),
           tenantUserId: tenant.id,
           billingInfoId,
-          status: entry.status ?? "pending",
+          // No charge until the reading is in.
+          status: "pending",
         })
       );
     }
@@ -178,6 +185,7 @@ export async function createBillingInfoLogic(
         id: billingInfoId,
         userId,
         date: new Date(date),
+        dueDate,
         totalkWh,
         balance,
         status,
@@ -191,6 +199,19 @@ export async function createBillingInfoLogic(
     const { usage, payment: paymentAmount } = usages.get(tenant.id)!;
 
     const subPaymentId = crypto.randomUUID();
+    const tenantReadingId = crypto.randomUUID();
+    const received =
+      settlement.payments?.get(tenant.id) ??
+      (settlement.paidInFull?.has(tenant.id) && paymentAmount > 0
+        ? [{ amount: paymentAmount, date: new Date(date) }]
+        : []);
+    const settled = settle(paymentAmount, received);
+    if (Math.round(settled.paid * 100) > Math.round(settled.charged * 100)) {
+      throw error(
+        400,
+        `Payments for ${tenant.name} exceed the ${settled.charged.toFixed(2)} charged`
+      );
+    }
 
     batchQueries.push(
       database.insert(payment).values({
@@ -201,15 +222,26 @@ export async function createBillingInfoLogic(
 
     batchQueries.push(
       database.insert(tenantReading).values({
-        id: crypto.randomUUID(),
+        id: tenantReadingId,
         tenantUserId: tenant.id,
         billingInfoId,
         reading: entry.reading,
         subkWh: usage,
         paymentId: subPaymentId,
-        status: entry.status,
+        status: settled.status,
       })
     );
+
+    for (const p of received) {
+      batchQueries.push(
+        database.insert(tenantPayment).values({
+          id: crypto.randomUUID(),
+          tenantReadingId,
+          amount: p.amount,
+          date: p.date,
+        })
+      );
+    }
   }
 
   const batchPayload = asNonEmptyBatch(batchQueries);
@@ -253,7 +285,7 @@ export async function updateBillingInfoLogic(
   } = await getBillingInfoBy({
     query: { userId, id: billingInfoId },
     options: {
-      fields: ["id", "date", "status", "balance", "totalkWh", "paymentId"],
+      fields: ["id", "date", "dueDate", "status", "balance", "totalkWh", "paymentId"],
       with_payment: true,
       with_sub_meters_with_payment: true,
     },
@@ -268,9 +300,12 @@ export async function updateBillingInfoLogic(
     throw error(403, "Tenant accounts cannot create billing records");
   }
 
+  const { dueDate, ...restUpdate } = updateData;
   const updatedData = {
-    ...updateData,
+    ...restUpdate,
     date: new Date(updateData.date),
+    // Absent leaves the due date alone; "" clears it.
+    ...(dueDate !== undefined && { dueDate: toDueDate(dueDate) }),
     ...(updateData.status && {
       status: updateData.status as string,
     }),
@@ -304,11 +339,7 @@ export async function updateBillingInfoLogic(
           subMetersHaveChanges = true;
           break;
         }
-        if (
-          existing.tenantUserId !== s.tenantUserId ||
-          existing.reading !== s.reading ||
-          existing.status !== s.status
-        ) {
+        if (existing.tenantUserId !== s.tenantUserId || existing.reading !== s.reading) {
           subMetersHaveChanges = true;
           break;
         }
@@ -404,9 +435,10 @@ export async function updateBillingInfoLogic(
     tenantName: string;
     reading: number;
     subkWh: number;
-    status: string;
     paymentAmount: number;
     paymentId?: string | null;
+    /** Already received against this charge; the new charge may not go below it. */
+    paid: number;
   };
   const subMetersData: PreparedSubMeter[] = resolved.map(({ entry, tenant }) => {
     if (entry.reading == null) {
@@ -424,11 +456,20 @@ export async function updateBillingInfoLogic(
       tenantName: tenant.name,
       reading: entry.reading,
       subkWh: usage,
-      status: entry.status ?? existing?.status ?? "pending",
       paymentAmount,
       paymentId: existing?.paymentId,
+      paid: settle(0, existing?.payments ?? []).paid,
     };
   });
+
+  for (const sub of subMetersHaveChanges ? subMetersData : []) {
+    if (Math.round(sub.paid * 100) > Math.round(sub.paymentAmount * 100)) {
+      throw error(
+        400,
+        `${sub.tenantName} already paid ${sub.paid.toFixed(2)}, more than the new charge of ${sub.paymentAmount.toFixed(2)}. Remove payments first.`
+      );
+    }
+  }
 
   // A later billing used this record's reading as its baseline. Changing,
   // adding or removing it here would leave that later bill computed against a
@@ -524,11 +565,7 @@ export async function updateBillingInfoLogic(
           batchQueries.push(
             database
               .update(tenantReading)
-              .set({
-                reading: subData.reading,
-                subkWh: subData.subkWh,
-                status: subData.status,
-              })
+              .set({ reading: subData.reading, subkWh: subData.subkWh })
               .where(eq(tenantReading.id, subData.id))
           );
 
@@ -558,7 +595,6 @@ export async function updateBillingInfoLogic(
                 reading: subData.reading,
                 subkWh: subData.subkWh,
                 paymentId: newPaymentId,
-                status: subData.status,
               })
               .where(eq(tenantReading.id, subData.id))
           );
@@ -583,7 +619,7 @@ export async function updateBillingInfoLogic(
             reading: subData.reading,
             subkWh: subData.subkWh,
             paymentId: newPaymentId,
-            status: subData.status,
+            status: "pending",
           })
         );
       }
@@ -616,6 +652,11 @@ export async function updateBillingInfoLogic(
         })
         .where(eq(payment.id, existingMainPaymentId))
     );
+  }
+
+  // Charges may have moved: each tenant's status follows its new charge and the payments in.
+  if (subMeters && subMetersHaveChanges) {
+    batchQueries.push(syncTenantStatus(database, eq(tenantReading.billingInfoId, billingInfoId)));
   }
 
   const batchPayload = asNonEmptyBatch(batchQueries);
@@ -773,7 +814,8 @@ export async function finalizeBillingInfoLogic(
           reading: s.reading,
           subkWh: usage,
           paymentId: subPaymentId,
-          status: "paid",
+          // Finalizing sets the charge; it stays unpaid until payments are recorded.
+          status: settle(paymentAmount, []).status,
         })
         .where(and(eq(tenantReading.id, s.id), isNull(tenantReading.paymentId), claimedByUs))
         .returning({ id: tenantReading.id })
@@ -848,4 +890,9 @@ export async function assertBillingsDeletable(userId: string, billingIds: string
       );
     }
   }
+}
+
+// Forms send "" for "no due date"; store that as NULL.
+function toDueDate(value: string | undefined): Date | null {
+  return value ? new Date(value) : null;
 }

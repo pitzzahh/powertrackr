@@ -26,6 +26,7 @@ const COMMON_FIELDS: (keyof NewBillingInfo)[] = [
   "id",
   "userId",
   "date",
+  "dueDate",
   "totalkWh",
   "balance",
   "status",

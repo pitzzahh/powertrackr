@@ -7,6 +7,7 @@
 
 <script lang="ts">
   import Disable2FAForm from "./disable-2fa-form.svelte";
+  import SessionsList from "./sessions-list.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Shield, ShieldCheck, ShieldOff } from "#lib/assets/icons.js";
@@ -40,11 +41,7 @@
       </p>
     </div>
     <Badge
-      class={cn(
-        enabled
-          ? "bg-success/12 text-success-strong"
-          : "bg-muted text-muted-foreground"
-      )}
+      class={cn(enabled ? "bg-success/12 text-success-strong" : "bg-muted text-muted-foreground")}
     >
       {enabled ? "Enabled" : "Disabled"}
     </Badge>
@@ -65,4 +62,8 @@
   {:else}
     <Disable2FAForm bind:busy />
   {/if}
+</div>
+
+<div class="mt-6">
+  <SessionsList bind:busy />
 </div>

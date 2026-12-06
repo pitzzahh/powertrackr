@@ -20,7 +20,16 @@ import {
 import { addUser } from "#lib/server/crud/user-crud.js";
 import { addSession } from "#lib/server/crud/session-crud.js";
 import { db } from "#lib/server/db/index.js";
-import { billingInfo, payment, tenantReading } from "#lib/server/db/schema/index.js";
+import {
+  billingInfo,
+  payment,
+  readingSubmission,
+  tenantReading,
+} from "#lib/server/db/schema/index.js";
+import {
+  approveSubmissionLogic,
+  rejectSubmissionLogic,
+} from "#lib/server/crud/reading-review-logic.js";
 import {
   createUser,
   createTenantUser,
@@ -66,7 +75,7 @@ async function pendingBilling(ownerId: string, tenantId: string, date = "2026-09
       totalkWh: 200,
       balance: 2000,
       status: "pending",
-      subMeters: [{ tenantUserId: tenantId, status: "pending" }],
+      subMeters: [{ tenantUserId: tenantId }],
     },
     ownerId
   );
@@ -75,18 +84,67 @@ async function pendingBilling(ownerId: string, tenantId: string, date = "2026-09
 const paymentCount = async () => (await db().select({ id: payment.id }).from(payment)).length;
 
 describe("submitReading", () => {
-  it("a repeat submit for the same billing is refused and adds no payment", async () => {
+  it("waits for review: no charge, and a second submit is refused while pending", async () => {
     const { owner, tenant } = await seed();
     const billing = await pendingBilling(owner.id, tenant.id);
     await signInAs(tenant);
 
     await (submitReading as unknown as Handler)({ billingInfoId: billing.id, reading: 50 }, issues);
-    const afterFirst = await paymentCount();
+    expect(await paymentCount()).toBe(0);
+    const [row] = await db()
+      .select({ reading: tenantReading.reading })
+      .from(tenantReading)
+      .where(eq(tenantReading.billingInfoId, billing.id));
+    expect(row.reading).toBeNull();
 
     await expect(
       (submitReading as unknown as Handler)({ billingInfoId: billing.id, reading: 60 }, issues)
-    ).rejects.toSatisfy((e) => isHttpError(e) && e.status === 400);
-    expect(await paymentCount()).toBe(afterFirst);
+    ).rejects.toSatisfy((e) => isHttpError(e) && e.status === 409);
+  });
+
+  it("leaves the charge unpaid: approving a reading is not paying", async () => {
+    const { owner, tenant } = await seed();
+    // Baseline reading so the submission has real usage, hence a real charge.
+    await createBillingInfoLogic(
+      {
+        date: "2026-08-01",
+        totalkWh: 200,
+        balance: 2000,
+        status: "pending",
+        subMeters: [{ tenantUserId: tenant.id, reading: 10 }],
+      },
+      owner.id
+    );
+    const billing = await pendingBilling(owner.id, tenant.id);
+    await signInAs(tenant);
+
+    await (submitReading as unknown as Handler)({ billingInfoId: billing.id, reading: 50 }, issues);
+    const [sub] = await db().select({ id: readingSubmission.id }).from(readingSubmission);
+    await approveSubmissionLogic(owner.id, sub.id);
+
+    const [row] = await db()
+      .select({ status: tenantReading.status, paymentId: tenantReading.paymentId })
+      .from(tenantReading)
+      .where(eq(tenantReading.billingInfoId, billing.id));
+    expect(row.paymentId).not.toBeNull();
+    expect(row.status).toBe("pending");
+  });
+
+  it("a rejected reading does not raise the floor for the corrected one", async () => {
+    const { owner, tenant } = await seed();
+    const billing = await pendingBilling(owner.id, tenant.id);
+    await signInAs(tenant);
+
+    await (submitReading as unknown as Handler)(
+      { billingInfoId: billing.id, reading: 500 },
+      issues
+    );
+    const [sub] = await db().select({ id: readingSubmission.id }).from(readingSubmission);
+    await rejectSubmissionLogic(owner.id, sub.id, "Typo: one zero too many");
+
+    await expect(
+      (submitReading as unknown as Handler)({ billingInfoId: billing.id, reading: 50 }, issues)
+    ).resolves.toMatchObject({ reading: 50, reviewStatus: "pending" });
   });
 
   it("a billing of another owner is refused", async () => {
@@ -116,7 +174,7 @@ describe("submitReading after finalize", () => {
         totalkWh: 200,
         balance: 2000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, reading: 10, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id, reading: 10 }],
       },
       owner.id
     );
@@ -126,15 +184,14 @@ describe("submitReading after finalize", () => {
         totalkWh: 200,
         balance: 2000,
         status: "pending",
-        subMeters: [
-          { tenantUserId: tenant.id, status: "pending" },
-          { tenantUserId: tenantB.id, status: "pending" },
-        ],
+        subMeters: [{ tenantUserId: tenant.id }, { tenantUserId: tenantB.id }],
       },
       owner.id
     );
     await signInAs(tenant);
     await (submitReading as unknown as Handler)({ billingInfoId: billing.id, reading: 50 }, issues);
+    const [sub] = await db().select({ id: readingSubmission.id }).from(readingSubmission);
+    await approveSubmissionLogic(owner.id, sub.id);
     await finalizeBillingInfoLogic(billing.id, owner.id);
     const afterFinalize = await paymentCount();
 
@@ -194,7 +251,7 @@ describe("deleteBillingInfo", () => {
         totalkWh: 200,
         balance: 2000,
         status: "paid",
-        subMeters: [{ tenantUserId: tenant.id, reading: 10, status: "paid" }],
+        subMeters: [{ tenantUserId: tenant.id, reading: 10 }],
       },
       owner.id
     );
@@ -204,7 +261,7 @@ describe("deleteBillingInfo", () => {
         totalkWh: 200,
         balance: 2000,
         status: "paid",
-        subMeters: [{ tenantUserId: tenant.id, reading: 30, status: "paid" }],
+        subMeters: [{ tenantUserId: tenant.id, reading: 30 }],
       },
       owner.id
     );
@@ -233,7 +290,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 200,
         balance: 2000,
         status: "paid",
-        subMeters: [{ tenantUserId: tenant.id, reading: 100, status: "paid" }],
+        subMeters: [{ tenantUserId: tenant.id, reading: 100 }],
       },
       owner.id
     );
@@ -243,7 +300,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 200,
         balance: 2000,
         status: "paid",
-        subMeters: [{ tenantUserId: tenant.id, reading: 150, status: "paid" }],
+        subMeters: [{ tenantUserId: tenant.id, reading: 150 }],
       },
       owner.id
     );
@@ -260,7 +317,7 @@ describe("updateBillingInfoLogic", () => {
           totalkWh: 200,
           balance: 2000,
           status: "paid",
-          subMeters: [{ id: janRow.id, tenantUserId: tenant.id, reading: 120, status: "paid" }],
+          subMeters: [{ id: janRow.id, tenantUserId: tenant.id, reading: 120 }],
         },
         owner.id
       )

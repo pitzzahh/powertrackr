@@ -17,11 +17,11 @@ type SidebarStore = {
 
 function createSidebarStore(): SidebarStore {
   let navItems = $state<NavItem[]>([
-    { icon: House, label: "DASHBOARD", active: false, route: "/dashboard" },
-    { icon: Zap, label: "CONSUMPTION", active: false, route: "/consumption" },
-    { icon: Clock, label: "HISTORY", active: false, route: "/history" },
-    { icon: Users, label: "TENANTS", active: false, route: "/tenants" },
-    { icon: Zap, label: "MY METERS", active: false, route: "/tenant" },
+    { icon: House, label: "Dashboard", active: false, route: "/dashboard" },
+    { icon: Zap, label: "Consumption", active: false, route: "/consumption" },
+    { icon: Clock, label: "History", active: false, route: "/history" },
+    { icon: Users, label: "Tenants", active: false, route: "/tenants" },
+    { icon: Zap, label: "My meter", active: false, route: "/tenant" },
   ]);
 
   let collapsed = $state(false);

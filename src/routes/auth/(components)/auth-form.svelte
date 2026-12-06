@@ -19,7 +19,7 @@
     FieldError,
   } from "#lib/components/ui/field/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
-  import { fieldInputProps } from "#lib/utils/field.js";
+  import { fieldInputProps, releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { cn } from "#lib/utils/style.js";
   import Password from "#lib/components/password.svelte";
@@ -48,24 +48,26 @@
 </script>
 
 <form
-  {...currentAction.enhance(async ({ submit, element }) => {
-    if (emailBusy) return;
-    emailBusy = true;
-    const ok = await notifyResult({
-      loading: isLogin ? "Logging you in..." : "Creating your account...",
-      success: isLogin ? "Logged in successfully" : "Account created successfully",
-      failure: isLogin
-        ? "Failed to log you in. Please try again."
-        : "Failed to create your account. Please try again.",
-      run: submit,
-      issues: () => currentAction.fields.allIssues(),
-    });
-    // Any failed submit spent the single-use Turnstile token, whatever the
-    // reason (wrong password, rate limit): mint a fresh one for the retry
-    if (ok) element.reset();
-    else turnstile?.reset();
-    emailBusy = false;
-  })}
+  {...currentAction.enhance(
+    releaseFocusDuringSubmit(async ({ submit, element }) => {
+      if (emailBusy) return;
+      emailBusy = true;
+      const ok = await notifyResult({
+        loading: isLogin ? "Logging you in..." : "Creating your account...",
+        success: isLogin ? "Logged in successfully" : "Account created successfully",
+        failure: isLogin
+          ? "Failed to log you in. Please try again."
+          : "Failed to create your account. Please try again.",
+        run: submit,
+        issues: () => currentAction.fields.allIssues(),
+      });
+      // Any failed submit spent the single-use Turnstile token, whatever the
+      // reason (wrong password, rate limit): mint a fresh one for the retry
+      if (ok) element.reset();
+      else turnstile?.reset();
+      emailBusy = false;
+    })
+  )}
   class={cn("flex flex-col gap-6", className)}
   bind:this={ref}
   {...restProps}

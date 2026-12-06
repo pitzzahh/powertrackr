@@ -69,10 +69,13 @@
     ],
   });
 
+  // Billing data and quick actions are the owner's; tenant accounts get a 403 for them.
+  const isOwner = $derived(!!user && !user.ownerId);
+
   watch(
     () => user?.id,
     () => {
-      if (user?.id) {
+      if (user?.id && !user.ownerId) {
         latestBillingStore.fetchData();
       }
     }
@@ -81,7 +84,7 @@
 
 <Sheet.Root bind:open={openMenu}>
   <header
-    class="absolute top-0 right-0 left-0 z-5 flex items-center justify-between border-b bg-background px-4 py-3"
+    class="absolute top-0 right-0 left-0 z-5 flex h-15 items-center justify-between border-b bg-background/85 px-4 backdrop-blur-md sm:px-6"
   >
     <div class="flex w-full items-center gap-4 md:justify-between">
       <Sheet.Trigger
@@ -98,13 +101,13 @@
         className: "mx-auto w-1/2 md:w-fit md:m-0 md:pl-0!",
       })}
 
-      <div class="flex items-center justify-center gap-4">
-        <div class="hidden items-center justify-center gap-2 md:flex">
+      <div class="flex items-center justify-center gap-2">
+        <div class="flex items-center justify-center gap-2">
           {#each quickActions as quickAction (quickAction.label)}
-            {#if quickAction.visible}
+            {#if quickAction.visible && isOwner}
               {@const Icon = quickAction.icon}
               <Button
-                class={buttonVariants()}
+                class="max-md:size-(--control-height-default) max-md:px-0"
                 aria-haspopup="dialog"
                 aria-expanded={quickAction.open}
                 onclick={async () => {
@@ -117,10 +120,7 @@
                 }}
               >
                 <Icon class="size-4" />
-                <span>{quickAction.label}</span>
-                <span class="sr-only">
-                  {quickAction.label}
-                </span>
+                <span class="max-md:sr-only">{quickAction.label}</span>
               </Button>
               {#if quickAction.label === "New Bill"}
                 <BillingInfoForm
@@ -148,7 +148,7 @@
           {/each}
         </div>
 
-        <Button onclick={toggleMode} variant="secondary" size="icon">
+        <Button onclick={toggleMode} variant="ghost" size="icon">
           <Sun
             class="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all! dark:scale-0 dark:-rotate-90"
           />
@@ -161,7 +161,7 @@
     </div>
   </header>
 
-  <Sheet.Content side="left" class="flex h-full w-full flex-col bg-muted p-4">
+  <Sheet.Content side="left" class="flex h-full w-full flex-col bg-sidebar p-4">
     {@render logo({ className: "py-6 w-fit mx-auto", viewTransitionName: "logo-mobile" })}
     <SidebarContent bind:open={openMenu} {user} isMobileSheet={true} />
   </Sheet.Content>

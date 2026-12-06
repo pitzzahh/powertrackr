@@ -87,11 +87,25 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.tenantReading.paymentId,
       to: r.payment.id,
     }),
+    payments: r.many.tenantPayment({
+      from: r.tenantReading.id,
+      to: r.tenantPayment.tenantReadingId,
+    }),
+  },
+  tenantPayment: {
+    tenantReading: r.one.tenantReading({
+      from: r.tenantPayment.tenantReadingId,
+      to: r.tenantReading.id,
+    }),
   },
   readingSubmission: {
     tenant: r.one.user({
       from: r.readingSubmission.tenantUserId,
       to: r.user.id,
+    }),
+    billingInfo: r.one.billingInfo({
+      from: r.readingSubmission.billingInfoId,
+      to: r.billingInfo.id,
     }),
   },
 }));

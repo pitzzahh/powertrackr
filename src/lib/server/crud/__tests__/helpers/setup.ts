@@ -60,6 +60,7 @@ if (!isBrowser) {
       await testDb.delete(schema.passwordResetSession);
       await testDb.delete(schema.emailVerificationRequest);
       await testDb.delete(schema.session);
+      await testDb.delete(schema.tenantPayment);
       await testDb.delete(schema.tenantReading);
       await testDb.delete(schema.billingInfo);
       await testDb.delete(schema.payment);

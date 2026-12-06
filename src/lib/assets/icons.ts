@@ -79,3 +79,5 @@ export { default as ShieldCheck } from "phosphor-svelte/lib/ShieldCheckIcon";
 export { default as ShieldOff } from "phosphor-svelte/lib/ShieldSlashIcon";
 export { default as Copy } from "phosphor-svelte/lib/CopyIcon";
 export { default as InvoiceIcon } from "phosphor-svelte/lib/InvoiceIcon";
+export { default as Desktop } from "phosphor-svelte/lib/DesktopIcon";
+export { default as DeviceMobile } from "phosphor-svelte/lib/DeviceMobileIcon";

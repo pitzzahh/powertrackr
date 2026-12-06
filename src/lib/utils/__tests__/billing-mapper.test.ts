@@ -31,6 +31,7 @@ const baseRow: ExtendedBillingInfoTableView = {
   id: "b1",
   userId: "u1",
   date: new Date("2024-01-01T00:00:00.000Z"),
+  dueDate: null,
   totalkWh: 100,
   balance: 500,
   status: "paid",

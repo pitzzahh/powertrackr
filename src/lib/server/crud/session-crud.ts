@@ -79,7 +79,8 @@ export async function getSessionBy(
   const { options } = data;
   const conditions = generateQueryConditions<NewSession>(data);
   const queryOptions: SessionQueryOptions = {
-    where: Object.keys(conditions).length > 0 ? conditions : undefined,
+    // rc.5+ throws on an undefined `where`, so leave the key out when there is nothing to filter
+    ...(Object.keys(conditions).length > 0 && { where: conditions }),
     ...(options && {
       limit: options.limit,
       offset: options.offset,

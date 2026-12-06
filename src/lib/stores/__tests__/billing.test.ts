@@ -18,6 +18,7 @@ function billingInfo(overrides: Partial<ExtendedBillingInfo>): ExtendedBillingIn
     id: "b",
     userId: "u1",
     date: new Date("2024-02-10T00:00:00.000Z"),
+    dueDate: null,
     totalkWh: 100,
     balance: 100,
     status: "paid",

@@ -5,6 +5,7 @@
   import CurrentBillingCard from "./(components)/current-billing-card.svelte";
   import MyMeterCard from "./(components)/my-meter-card.svelte";
   import PendingReadingForm from "./(components)/pending-reading-form.svelte";
+  import PageHeader from "#routes/(components)/shell/page-header.svelte";
 
   // Queries drive the page reactively: `.loading`, `.error`, `.current`.
   // Submitting a reading refreshes them server-side (single-flight), so
@@ -26,10 +27,10 @@
 {/snippet}
 
 <div class="space-y-6 pb-4">
-  <div class="space-y-2">
-    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">My Meter</h1>
-    <p class="text-muted-foreground">Submit your reading when the owner opens a billing period.</p>
-  </div>
+  <PageHeader
+    title="My Meter"
+    description="Submit your reading when the owner opens a billing period."
+  />
 
   {#if myMeterQuery.error}
     {@render notice("Failed to load your meter")}

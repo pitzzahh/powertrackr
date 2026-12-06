@@ -4,7 +4,8 @@
   import { onMount } from "svelte";
   import { useBillingStore } from "#lib/stores/billing.svelte.js";
   import { formatNumber, formatEnergy } from "#lib/utils/format.js";
-  import { Loader, Banknote } from "#lib/assets/icons.js";
+  import PageHeader from "#routes/(components)/shell/page-header.svelte";
+  import StatStrip from "#routes/(components)/stat-strip.svelte";
 
   let { data } = $props();
 
@@ -34,66 +35,30 @@
         .length,
     });
 
+  const failed = $derived(billingStore.status === "error");
+  const stats = $derived([
+    { label: "Billing periods", value: String(failed ? 0 : totalBillingPeriods) },
+    { label: "Total energy", value: formatEnergy(failed ? 0 : totalEnergyConsumed) },
+    { label: "Total payments", value: formatNumber(failed ? 0 : totalPaymentsMade) },
+    { label: "Average balance", value: formatNumber(failed ? 0 : averageBalance) },
+    { label: "Paid / pending", value: failed ? "0 / 0" : `${paidBills} / ${pendingBills}` },
+  ]);
+
   onMount(() => {
     if (!data.user) return;
-    billingStore.setStatus("loading_data");
+    // only show skeleton on first load; afterwards refetch silently over the cached data
+    if (billingStore.status === "idle") billingStore.setStatus("loading_data");
     billingStore.fetchData();
   });
 </script>
 
 <div class="space-y-6 pb-4">
-  <div class="flex items-center justify-between">
-    <div class="space-y-2">
-      <h1 class="text-3xl font-semibold tracking-tight">History</h1>
-      <p class="text-muted-foreground">View your billing history</p>
-    </div>
-  </div>
+  <PageHeader title="History" description="Every bill you've recorded, with its payments" />
 
-  {@render Metrics()}
+  <StatStrip label="History summary" loading={billingStore.status === "fetching"} {stats} />
 
   <HistoryDataTable
     status={billingStore.status}
     data={billingStore.extendedBillingInfos.map(extendedBillingInfoToTableView)}
   />
 </div>
-
-{#snippet Metrics()}
-  <section
-    class="flex flex-col justify-between gap-6 rounded-lg border bg-card p-4 sm:p-6 xl:flex-row xl:items-center"
-  >
-    <div class="flex flex-col gap-2">
-      <div class="flex items-center gap-2">
-        <Banknote class="h-5 w-5" />
-        <span class="text-sm font-medium text-muted-foreground">Total Billing Periods</span>
-      </div>
-      {#if billingStore.status === "fetching"}
-        <Loader class="h-5 w-5 animate-spin" />
-      {:else}
-        <div class="text-4xl font-semibold tracking-tight sm:text-5xl">
-          {billingStore.status === "error" ? 0 : totalBillingPeriods}
-        </div>
-      {/if}
-    </div>
-
-    <!-- Four tiles: a full 2x2 on phones, one row from md up. -->
-    <div class="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4 xl:gap-x-16">
-      {@render Stat("Total Energy", formatEnergy(totalEnergyConsumed), formatEnergy(0))}
-      {@render Stat("Total Payments", formatNumber(totalPaymentsMade), formatNumber(0))}
-      {@render Stat("Average Balance", formatNumber(averageBalance), formatNumber(0))}
-      {@render Stat("Paid / Pending", `${paidBills} / ${pendingBills}`, "0 / 0")}
-    </div>
-  </section>
-{/snippet}
-
-{#snippet Stat(label: string, value: string, fallback: string)}
-  <div class="flex min-w-0 flex-col gap-1">
-    <span class="text-sm text-muted-foreground">{label}</span>
-    {#if billingStore.status === "fetching"}
-      <Loader class="h-4 w-4 animate-spin" />
-    {:else}
-      <span class="text-xl font-semibold sm:text-2xl md:text-xl lg:text-2xl">
-        {billingStore.status === "error" ? fallback : value}
-      </span>
-    {/if}
-  </div>
-{/snippet}

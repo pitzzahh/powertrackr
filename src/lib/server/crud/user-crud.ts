@@ -92,7 +92,8 @@ export async function getUserBy(
   const { options } = data;
   const conditions = generateQueryConditions<NewUser>(data);
   const queryOptions: UserQueryOptions = {
-    where: Object.keys(conditions).length > 0 ? conditions : undefined,
+    // rc.5+ throws on an undefined `where`, so leave the key out when there is nothing to filter
+    ...(Object.keys(conditions).length > 0 && { where: conditions }),
     ...(options && {
       with: options.with_session ? { sessions: true } : undefined,
       limit: options.limit,

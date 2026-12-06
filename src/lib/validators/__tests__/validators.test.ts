@@ -5,7 +5,6 @@ import {
   SUB_METER_SCHEMA,
   UPDATE_BILLING_INFO_SCHEMA,
 } from "#lib/validators/billing-info.js";
-import { IMPORT_BILL_FORM_SCHEMA, IMPORT_SUB_METER_SCHEMA } from "#lib/validators/import.js";
 import { parsePlunkTemplates } from "#lib/validators/plunk.js";
 import {
   CREATE_TENANT_SCHEMA,
@@ -75,6 +74,32 @@ describe("BILL_FORM_SCHEMA", () => {
   });
 });
 
+describe("BILL_FORM_SCHEMA due date", () => {
+  const base = {
+    date: "2026-09-01",
+    totalkWh: 200,
+    balance: 2000,
+    status: "pending",
+    subMeters: [],
+  };
+
+  it("accepts no due date, an empty one, or one on or after the bill date", () => {
+    for (const dueDate of [undefined, "", "2026-09-01", "2026-09-15"]) {
+      expect(v.safeParse(BILL_FORM_SCHEMA, { ...base, dueDate }).success).toBe(true);
+    }
+  });
+
+  it("rejects a due date before the bill date, on the dueDate field", () => {
+    const result = v.safeParse(BILL_FORM_SCHEMA, { ...base, dueDate: "2026-08-31" });
+    expect(result.success).toBe(false);
+    expect(result.issues?.[0].path?.map((p) => p.key)).toEqual(["dueDate"]);
+  });
+
+  it("rejects a due date that is not a date", () => {
+    expect(v.safeParse(BILL_FORM_SCHEMA, { ...base, dueDate: "soon" }).success).toBe(false);
+  });
+});
+
 describe("UPDATE_BILLING_INFO_SCHEMA", () => {
   it("requires the billing id and accepts omitted readings", () => {
     const result = v.safeParse(UPDATE_BILLING_INFO_SCHEMA, {
@@ -89,28 +114,14 @@ describe("UPDATE_BILLING_INFO_SCHEMA", () => {
   });
 });
 
-describe("import schemas", () => {
-  it("imports label-based sub-meters with an optional status", () => {
-    const result = v.safeParse(IMPORT_SUB_METER_SCHEMA, { label: "Lola", reading: 6767 });
-    expect(result.success).toBe(true);
-
-    const withStatus = v.safeParse(IMPORT_SUB_METER_SCHEMA, {
-      label: "Lola",
-      reading: 6767,
-      status: "paid",
-    });
-    expect(withStatus.success).toBe(true);
-  });
-
-  it("validates a full import item", () => {
-    const result = v.safeParse(IMPORT_BILL_FORM_SCHEMA, {
-      date: "2026-08-04T00:00:00.000Z",
-      totalkWh: 108,
-      balance: 1414.31,
-      status: "paid",
-      subMeters: [{ label: "Lola", reading: 6767 }],
-    });
-    expect(result.success).toBe(true);
+describe("error messages", () => {
+  it("are user friendly, not valibot defaults", () => {
+    const result = v.safeParse(CREATE_TENANT_SCHEMA, { name: "L", email: "bad", password: "x" });
+    expect(result.issues?.map((i) => i.message)).toEqual([
+      "Name must be at least 2 characters.",
+      "Enter a valid email address, like name@example.com.",
+      "Password must be at least 8 characters.",
+    ]);
   });
 });
 

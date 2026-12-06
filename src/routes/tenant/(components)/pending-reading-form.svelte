@@ -9,10 +9,11 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Loader } from "#lib/assets/icons.js";
-  import { fieldInputProps } from "#lib/utils/field.js";
+  import { fieldInputProps, releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { formatDate } from "#lib/utils/format.js";
   import { submitReading } from "#lib/api/tenant.remote.js";
   import { notifyResult } from "#lib/utils/notify.js";
+  import * as Alert from "#lib/components/ui/alert/index.js";
 
   let { pending }: PendingReadingFormProps = $props();
 
@@ -35,43 +36,61 @@
   <p class="text-xs text-muted-foreground">
     Last billed reading: {pending.lastBilledReading ?? "—"}
   </p>
-  <form
-    {...form.enhance(async ({ submit, fields }) => {
-      if (busy) return;
-      busy = true;
-      await notifyResult({
-        run: submit,
-        issues: () => fields.allIssues(),
-        success: "Reading submitted for this billing",
-        failure: "Failed to submit reading",
-      });
-      busy = false;
-    })}
-    class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start"
-  >
-    <input type="hidden" {...form.fields.billingInfoId.as("text")} value={pending.billingInfoId} />
-    <Field.Field class="flex-1">
-      <Field.Label for={id} class="sr-only">
-        Reading for billing period {formatDate(pending.date)}
-      </Field.Label>
-      <Input
-        {id}
-        min={pending.lastBilledReading ?? 0}
-        step={1}
-        required
-        aria-describedby="{id}-error"
-        {...fieldInputProps(form.fields.reading.as("number"))}
-        bind:value={() => String(reading), (v) => (reading = Number(v))}
+  {#if pending.submission?.reviewStatus === "pending"}
+    <p class="mt-3 text-sm" role="status">
+      Reading {pending.submission.reading} submitted, waiting for the owner's approval.
+    </p>
+  {:else}
+    {#if pending.submission?.reviewStatus === "rejected"}
+      <Alert.Root variant="destructive" class="mt-3">
+        <Alert.Title>Reading {pending.submission.reading} was rejected</Alert.Title>
+        <Alert.Description>{pending.submission.rejectionReason}</Alert.Description>
+      </Alert.Root>
+    {/if}
+    <form
+      {...form.enhance(
+        releaseFocusDuringSubmit(async ({ submit, fields }) => {
+          if (busy) return;
+          busy = true;
+          await notifyResult({
+            run: submit,
+            issues: () => fields.allIssues(),
+            success: "Reading sent to the owner for approval",
+            failure: "Failed to submit reading",
+          });
+          busy = false;
+        })
+      )}
+      class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start"
+    >
+      <input
+        type="hidden"
+        {...form.fields.billingInfoId.as("text")}
+        value={pending.billingInfoId}
       />
-      <Field.Error id="{id}-error" errors={form.fields.reading.issues()} />
-    </Field.Field>
-    <Button type="submit" class="w-full justify-center sm:w-auto" disabled={busy}>
-      {#if busy}
-        <Loader class="size-4 animate-spin" />
-        Submitting…
-      {:else}
-        Submit reading
-      {/if}
-    </Button>
-  </form>
+      <Field.Field class="flex-1">
+        <Field.Label for={id} class="sr-only">
+          Reading for billing period {formatDate(pending.date)}
+        </Field.Label>
+        <Input
+          {id}
+          min={pending.lastBilledReading ?? 0}
+          step={1}
+          required
+          aria-describedby="{id}-error"
+          {...fieldInputProps(form.fields.reading.as("number"))}
+          bind:value={() => String(reading), (v) => (reading = Number(v))}
+        />
+        <Field.Error id="{id}-error" errors={form.fields.reading.issues()} />
+      </Field.Field>
+      <Button type="submit" class="w-full justify-center sm:w-auto" disabled={busy}>
+        {#if busy}
+          <Loader class="size-4 animate-spin" />
+          Submitting…
+        {:else}
+          Submit reading
+        {/if}
+      </Button>
+    </form>
+  {/if}
 </div>

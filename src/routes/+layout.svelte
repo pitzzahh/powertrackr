@@ -1,4 +1,11 @@
 <script lang="ts">
+  // shortcut: latin subset only (covers PH names incl. ñ); add latin-ext files if other scripts show up
+  import "@fontsource/ibm-plex-sans/latin-400.css";
+  import "@fontsource/ibm-plex-sans/latin-500.css";
+  import "@fontsource/ibm-plex-sans/latin-600.css";
+  import "@fontsource/ibm-plex-sans/latin-700.css";
+  import "@fontsource/ibm-plex-mono/latin-400.css";
+  import "@fontsource/ibm-plex-mono/latin-500.css";
   import "./layout.css";
   import { mode, ModeWatcher, toggleMode } from "mode-watcher";
   import favicon from "#lib/assets/favicon.svg";
@@ -120,19 +127,18 @@
       <Header user={data.user} />
 
       <div class="no-scrollbar h-full overflow-y-auto">
-        <div class="flex min-h-full justify-between gap-4 px-4 pt-16">
+        <div class="flex min-h-full pt-15">
           <aside
             class={[
-              {
-                "sticky top-17 hidden h-[calc(100vh-5.5rem)] flex-col overflow-visible rounded-lg border bg-card p-3 transition-all duration-300 ease-in-out lg:flex": true,
-                "w-16": sidebar.collapsed,
-                "md:w-48 lg:w-54": !sidebar.collapsed,
-              },
+              "sticky top-15 hidden h-[calc(100vh-3.75rem)] shrink-0 flex-col border-r bg-sidebar p-3 transition-[width] duration-300 ease-in-out lg:flex",
+              sidebar.collapsed ? "w-16" : "w-56",
             ]}
           >
             <SidebarContent open={false} user={data.user} isMobileSheet={false} />
           </aside>
-          <div class="flex min-w-0 flex-1 flex-col gap-4 py-1">
+          <div
+            class="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-4 px-4 py-6 sm:px-6 lg:px-10 lg:py-8"
+          >
             {@render children()}
           </div>
         </div>

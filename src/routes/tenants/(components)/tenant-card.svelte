@@ -12,11 +12,17 @@
   import * as Card from "#lib/components/ui/card/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Pencil, Trash2 } from "#lib/assets/icons.js";
-  import { formatDate } from "#lib/utils/format.js";
+  import { formatDate, formatNumber } from "#lib/utils/format.js";
+  import StatRow from "#routes/(components)/stat-row.svelte";
 
   let { tenant, onedit, ondelete }: TenantCardProps = $props();
 
   const stats = $derived([
+    {
+      label: "Outstanding balance",
+      value: formatNumber(tenant.outstanding),
+      emphasis: tenant.outstanding > 0,
+    },
     { label: "Last billed reading", value: tenant.lastBilledReading ?? "—" },
     {
       label: "Latest submission",
@@ -55,14 +61,9 @@
     </div>
   </Card.Header>
   <Card.Content>
-    <dl class="grid gap-2 text-sm">
+    <dl class="divide-y">
       {#each stats as stat (stat.label)}
-        <div class="flex items-center justify-between gap-3 rounded-lg border px-4 py-3">
-          <dt class="font-medium">{stat.label}</dt>
-          <dd class="min-w-0 truncate text-right text-muted-foreground tabular-nums">
-            {stat.value}
-          </dd>
-        </div>
+        <StatRow {...stat} />
       {/each}
     </dl>
   </Card.Content>

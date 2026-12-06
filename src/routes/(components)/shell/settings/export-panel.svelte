@@ -3,16 +3,14 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Download, Loader } from "#lib/assets/icons.js";
   import { showError, showSuccess } from "#lib/components/toast/index.js";
-  import { useBillingStore } from "#lib/stores/billing.svelte.js";
-  import { buildExport } from "./build-export.js";
-  import type { ExportPreview } from "#lib/types/import.js";
+  import { getBackup } from "#lib/api/import.remote.js";
+  import { countBackup } from "#lib/utils/backup.js";
+  import type { BackupCounts } from "#lib/types/import.js";
   import DataPreview from "./data-preview.svelte";
   import ErrorList from "./error-list.svelte";
 
-  const billingStore = useBillingStore();
-
   let json = $state<string | null>(null);
-  let preview = $state<ExportPreview | null>(null);
+  let preview = $state<BackupCounts | null>(null);
   let errors: string[] = $state([]);
   let busy = $state(false);
 
@@ -22,16 +20,10 @@
     preview = null;
     busy = true;
     try {
-      // Best effort: export whatever is loaded if the refresh fails
-      if (billingStore.status !== "success") await billingStore.fetchData().catch(() => {});
-      const infos = billingStore.extendedBillingInfos ?? [];
-      if (infos.length === 0) {
-        errors = ["No billing data available to export"];
-        return;
-      }
-      const result = buildExport(infos);
-      json = JSON.stringify(result.payload, null, 2);
-      preview = result.preview;
+      // Not rendered anywhere, so this fetches fresh from the server
+      const backup = await getBackup();
+      json = JSON.stringify(backup, null, 2);
+      preview = countBackup(backup.data);
     } catch (err) {
       errors = [err instanceof Error ? err.message : String(err)];
     } finally {
@@ -68,10 +60,8 @@
 <div>
   <h2 class="text-lg font-semibold tracking-tight">Export Data</h2>
   <p class="mt-1 text-sm text-muted-foreground">
-    Export data from the system to a downloadable file. The exported file contains an
-    <code>items</code> array (compatible with the import flow) and full backup arrays (<code>
-      billingInfos
-    </code>, <code>subMeters</code>, <code>payments</code>).
+    Download a full backup: tenants (with their hashed passwords), billings, readings, payments and
+    reading submissions. Import restores it exactly. Keep the file private.
   </p>
 </div>
 
@@ -81,14 +71,17 @@
   {#if json && preview}
     <DataPreview
       counts={[
-        { label: "Billing Infos", value: preview.billingInfos },
-        { label: "Sub-meters", value: preview.subMeters },
+        { label: "Tenants", value: preview.tenants },
+        { label: "Billings", value: preview.billingInfos },
+        { label: "Tenant readings", value: preview.tenantReadings },
         { label: "Payments", value: preview.payments },
+        { label: "Tenant payments", value: preview.tenantPayments },
+        { label: "Reading submissions", value: preview.readingSubmissions },
       ]}
       {json}
     />
   {:else if !errors.length}
-    <div class="mt-4 text-sm text-muted-foreground">No data available to export.</div>
+    <div class="mt-4 text-sm text-muted-foreground">Click Generate to build a backup.</div>
   {/if}
 </div>
 

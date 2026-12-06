@@ -38,6 +38,13 @@ namespace_id = "1004"
   limit = 10
   period = 60
 
+[[ratelimits]]
+name = "IMPORT_RATE_LIMITER"
+namespace_id = "1005"
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
 [observability]
 [observability.logs]
 enabled = false

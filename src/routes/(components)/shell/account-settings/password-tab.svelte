@@ -36,6 +36,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { useModalFooter } from "#lib/components/dynamic-modal.svelte";
   import * as Field from "#lib/components/ui/field/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -51,19 +52,21 @@
 
 <form
   id="account-password-form"
-  {...changePassword.enhance(async ({ submit, element }) => {
-    if (busy) return;
-    busy = true;
-    const saved = await notifyResult({
-      loading: "Changing password...",
-      success: "Password changed successfully",
-      failure: "Failed to change password. Please try again.",
-      run: submit,
-      issues: () => changePassword.fields.allIssues(),
-    });
-    if (saved) element.reset();
-    busy = false;
-  })}
+  {...changePassword.enhance(
+    releaseFocusDuringSubmit(async ({ submit, element }) => {
+      if (busy) return;
+      busy = true;
+      const saved = await notifyResult({
+        loading: "Changing password...",
+        success: "Password changed successfully",
+        failure: "Failed to change password. Please try again.",
+        run: submit,
+        issues: () => changePassword.fields.allIssues(),
+      });
+      if (saved) element.reset();
+      busy = false;
+    })
+  )}
   class="space-y-6"
 >
   <div class="space-y-4">

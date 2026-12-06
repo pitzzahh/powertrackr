@@ -12,6 +12,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { FieldGroup } from "#lib/components/ui/field/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { cn } from "#lib/utils/style.js";
@@ -48,26 +49,28 @@
         </p>
         <form
           class="mt-4 inline-block"
-          {...generate2FASecret.enhance(async ({ submit }) => {
-            if (busy) return;
-            busy = true;
-            const ok = await notifyResult({
-              loading: "Generating 2FA secret...",
-              success: "Scan the QR code to continue",
-              failure: "Failed to generate 2FA secret",
-              run: submit,
-            });
-            busy = false;
-            const result = generate2FASecret.result;
-            if (!ok) return;
-            if (!result?.secret || !result.otpauthUrl) {
-              showWarning("Failed to generate 2FA secret");
-              return;
-            }
-            secret = result.secret;
-            otpauthUrl = result.otpauthUrl;
-            step = "setup";
-          })}
+          {...generate2FASecret.enhance(
+            releaseFocusDuringSubmit(async ({ submit }) => {
+              if (busy) return;
+              busy = true;
+              const ok = await notifyResult({
+                loading: "Generating 2FA secret...",
+                success: "Scan the QR code to continue",
+                failure: "Failed to generate 2FA secret",
+                run: submit,
+              });
+              busy = false;
+              const result = generate2FASecret.result;
+              if (!ok) return;
+              if (!result?.secret || !result.otpauthUrl) {
+                showWarning("Failed to generate 2FA secret");
+                return;
+              }
+              secret = result.secret;
+              otpauthUrl = result.otpauthUrl;
+              step = "setup";
+            })
+          )}
         >
           <Button type="submit" disabled={busy}>
             {#if busy}
@@ -98,14 +101,16 @@
 
 <div class="mt-4 flex justify-center">
   <form
-    {...signout.enhance(async ({ submit }) => {
-      await notifyResult({
-        loading: "Logging out...",
-        success: "Logged out successfully",
-        failure: "Failed to logout. Please try again.",
-        run: submit,
-      });
-    })}
+    {...signout.enhance(
+      releaseFocusDuringSubmit(async ({ submit }) => {
+        await notifyResult({
+          loading: "Logging out...",
+          success: "Logged out successfully",
+          failure: "Failed to logout. Please try again.",
+          run: submit,
+        });
+      })
+    )}
     class="flex"
   >
     <Button type="submit" variant="outline" disabled={busy}>Login with another account</Button>

@@ -32,6 +32,7 @@
   type NormalizedBillingData = {
     id?: string;
     date?: string;
+    dueDate?: string;
     balance?: number;
     totalkWh?: number;
     status?: Status;
@@ -41,6 +42,7 @@
   type FormFieldsValue = {
     id?: string;
     date?: string;
+    dueDate?: string;
     balance?: number | string;
     totalkWh?: number | string;
     status?: Status;
@@ -54,7 +56,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Checkbox } from "#lib/components/ui/checkbox/index.js";
   import { CirclePlus, Loader } from "#lib/assets/icons.js";
-  import { fieldInputProps } from "#lib/utils/field.js";
+  import { fieldInputProps, releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { getChangedData, omit } from "#lib/utils/mapper.js";
   import { resolvePreviousReadings } from "#lib/utils/previous-reading.js";
   import { createBillingInfo, updateBillingInfo } from "#lib/api/billing-info.remote.js";
@@ -100,6 +102,7 @@
   // readings for it before the owner finalizes.
   let pending = $state(false);
   let dateValue: CalendarDate | undefined = $state();
+  let dueDateValue: CalendarDate | undefined = $state();
   let asyncState: AsyncState = $state("idle");
 
   const currentAction = $derived(action === "add" ? createBillingInfo : updateBillingInfo);
@@ -117,6 +120,7 @@
     return {
       id: billingInfo.id,
       date: toUtcIso(toCalendarDate(billingInfo.date)),
+      dueDate: billingInfo.dueDate ? toUtcIso(toCalendarDate(billingInfo.dueDate)) : "",
       balance: billingInfo.balance,
       totalkWh: billingInfo.totalkWh,
       status: toStatus(billingInfo.status),
@@ -124,7 +128,6 @@
         id: s.id,
         tenantUserId: s.tenantUserId,
         reading: s.reading,
-        status: s.status,
       })),
     };
   });
@@ -158,12 +161,12 @@
   const FORM_VALID = $derived(
     isBillFormValid({
       date: currentAction.fields.date.value() ?? toUtcIso(dateValue),
+      dueDate: currentAction.fields.dueDate.value() ?? toUtcIso(dueDateValue),
       balance: toNumber(currentAction.fields.balance.value()),
       totalkWh: toNumber(currentAction.fields.totalkWh.value()),
       status: currentAction.fields.status.value(),
       subMeters: subMeters.map((s) => ({
         tenantUserId: s.tenantUserId,
-        status: s.status,
         ...(s.reading != null && { reading: Number(s.reading) }),
         // Only include `id` for update operations where an id is meaningful
         ...(action === "update" && !s.isNew && { id: s.id }),
@@ -188,6 +191,7 @@
   function initialize() {
     if (action === "update" && billingInfo) {
       dateValue = toCalendarDate(billingInfo.date);
+      dueDateValue = billingInfo.dueDate ? toCalendarDate(billingInfo.dueDate) : undefined;
       //@ts-expect-error id exists for update action
       currentAction.fields.id.set(billingInfo.id);
       currentAction.fields.balance.set(billingInfo.balance);
@@ -196,16 +200,17 @@
     } else {
       pending = false;
       dateValue = billingInfo ? firstOfNextMonth(billingInfo.date) : undefined;
+      dueDateValue = undefined;
     }
-    // Sync date with action fields so client-side validation can run
+    // Sync dates with action fields so client-side validation can run
     currentAction.fields.date.set(toUtcIso(dateValue));
+    currentAction.fields.dueDate.set(toUtcIso(dueDateValue));
 
     subMeters =
       billingInfo?.subMeters.map((sub) => ({
         id: sub.id,
         tenantUserId: sub.tenantUserId,
         reading: sub.reading,
-        status: sub.status,
       })) ?? [];
     syncSubMeterFields();
 
@@ -223,10 +228,7 @@
     if (!value) return;
     // Clear readings — tenants will submit them for this billing period
     for (const s of subMeters) s.reading = null;
-    const typed = currentAction.fields.subMeters.value() ?? [];
-    currentAction.fields.subMeters.set(
-      toFieldEntries(subMeters).map((s, idx) => ({ ...s, status: typed[idx]?.status ?? s.status }))
-    );
+    syncSubMeterFields();
   }
 
   function addSubMeter() {
@@ -236,7 +238,6 @@
         isNew: true,
         tenantUserId: "",
         reading: pending ? null : 0,
-        status: undefined,
       })
     );
   }
@@ -291,7 +292,6 @@
               id: s.id,
               tenantUserId: t.tenantUserId ?? s.tenantUserId,
               reading: t.reading ?? s.reading,
-              status: t.status ?? s.status,
             }
           : s;
       })
@@ -326,32 +326,34 @@
   <form
     id="{identity}-form"
     class="flex flex-col gap-6"
-    {...currentAction.enhance(async ({ submit, element }) => {
-      if (!CAN_SUBMIT) {
-        showInspectorWarning();
-        return;
-      }
-      const toastId = showLoading(
-        action === "add" ? "Creating billing info..." : "Updating billing info..."
-      );
-      try {
-        asyncState = "processing";
-        await submit();
-        const issues = currentAction.fields.allIssues?.() || [];
-        if (issues.length > 0) {
-          callback?.(false, action, { error: issues.map((i) => i.message).join(", ") });
-        } else {
-          open = false;
-          callback?.(true, action);
+    {...currentAction.enhance(
+      releaseFocusDuringSubmit(async ({ submit, element }) => {
+        if (!CAN_SUBMIT) {
+          showInspectorWarning();
+          return;
         }
-        element.reset();
-      } catch (error) {
-        callback?.(false, action, { error: (error as Error).message });
-      } finally {
-        asyncState = "idle";
-        toast.dismiss(toastId);
-      }
-    })}
+        const toastId = showLoading(
+          action === "add" ? "Creating billing info..." : "Updating billing info..."
+        );
+        try {
+          asyncState = "processing";
+          await submit();
+          const issues = currentAction.fields.allIssues?.() || [];
+          if (issues.length > 0) {
+            callback?.(false, action, { error: issues.map((i) => i.message).join(", ") });
+          } else {
+            open = false;
+            callback?.(true, action);
+          }
+          element.reset();
+        } catch (error) {
+          callback?.(false, action, { error: (error as Error).message });
+        } finally {
+          asyncState = "idle";
+          toast.dismiss(toastId);
+        }
+      })
+    )}
   >
     <!-- Main Billing Info Fields -->
     <div class="space-y-4">
@@ -368,6 +370,15 @@
           id="{identity}-date"
           bind:value={dateValue}
           field={currentAction.fields.date}
+        />
+
+        <BillingDateField
+          id="{identity}-due-date"
+          bind:value={dueDateValue}
+          field={currentAction.fields.dueDate}
+          label="Due date"
+          description="Optional; shows overdue once it passes unpaid"
+          required={false}
         />
 
         <Field.Field>
@@ -446,7 +457,6 @@
               id: action === "update" ? updateBillingInfo.fields.subMeters[index].id : undefined,
               tenantUserId: row.tenantUserId,
               reading: row.reading,
-              status: row.status,
             }}
             onremove={() => removeSubMeter(index)}
             onselecttenant={(tenantUserId) => selectTenant(index, tenantUserId)}

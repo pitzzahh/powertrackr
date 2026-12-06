@@ -368,6 +368,8 @@ export const recover2FA = form(RECOVER_2FA_SCHEMA, async ({ recoveryCode }, issu
     { query: { id: event.locals.session.id }, options: { with_session: false } },
     { twoFactorVerified: true }
   );
+  // A used recovery code means the authenticator was lost or taken: sign out every other device.
+  await deleteSessionBy({ query: { userId }, options: { exclude_id: event.locals.session.id } });
 
   throw redirect(303, "/auth?act=2fa-setup");
 });

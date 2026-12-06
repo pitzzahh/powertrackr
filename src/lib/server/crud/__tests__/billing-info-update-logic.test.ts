@@ -30,7 +30,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: kitchen.id, reading: 100, status: "pending" }],
+        subMeters: [{ tenantUserId: kitchen.id, reading: 100 }],
       },
       userId
     );
@@ -42,7 +42,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "pending",
-        subMeters: [{ tenantUserId: kitchen.id, reading: 250, status: "pending" }],
+        subMeters: [{ tenantUserId: kitchen.id, reading: 250 }],
       },
       userId
     );
@@ -61,7 +61,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "paid",
-        subMeters: [{ id: subB.id!, tenantUserId: kitchen.id, reading: 300, status: "paid" }],
+        subMeters: [{ id: subB.id!, tenantUserId: kitchen.id, reading: 300 }],
       },
       userId
     );
@@ -93,7 +93,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: kitchen.id, reading: 100, status: "pending" }],
+        subMeters: [{ tenantUserId: kitchen.id, reading: 100 }],
       },
       userId
     );
@@ -110,7 +110,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ id: subA.id!, tenantUserId: kitchen.id, reading: 150, status: "pending" }],
+        subMeters: [{ id: subA.id!, tenantUserId: kitchen.id, reading: 150 }],
       },
       userId
     );
@@ -142,7 +142,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: kitchen.id, reading: 100, status: "pending" }],
+        subMeters: [{ tenantUserId: kitchen.id, reading: 100 }],
       },
       userId
     );
@@ -153,7 +153,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "pending",
-        subMeters: [{ tenantUserId: kitchen.id, reading: 250, status: "pending" }],
+        subMeters: [{ tenantUserId: kitchen.id, reading: 250 }],
       },
       userId
     );
@@ -170,7 +170,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1200,
         balance: 600,
         status: "paid",
-        subMeters: [{ id: subB.id!, tenantUserId: kitchen.id, reading: 300, status: "paid" }],
+        subMeters: [{ id: subB.id!, tenantUserId: kitchen.id, reading: 300 }],
       },
       userId
     );
@@ -201,7 +201,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: kitchen.id, reading: 100, status: "pending" }],
+        subMeters: [{ tenantUserId: kitchen.id, reading: 100 }],
       },
       userId
     );
@@ -212,7 +212,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "pending",
-        subMeters: [{ tenantUserId: kitchen.id, reading: 250, status: "pending" }],
+        subMeters: [{ tenantUserId: kitchen.id, reading: 250 }],
       },
       userId
     );
@@ -229,7 +229,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "pending",
-        subMeters: [{ id: subB.id!, tenantUserId: kitchen.id, reading: 250, status: "pending" }],
+        subMeters: [{ id: subB.id!, tenantUserId: kitchen.id, reading: 250 }],
       },
       userId
     );
@@ -263,8 +263,8 @@ describe("updateBillingInfoLogic", () => {
         balance: 1000,
         status: "pending",
         subMeters: [
-          { tenantUserId: kitchen.id, reading: 100, status: "pending" },
-          { tenantUserId: garage.id, reading: 200, status: "pending" },
+          { tenantUserId: kitchen.id, reading: 100 },
+          { tenantUserId: garage.id, reading: 200 },
         ],
       },
       userId
@@ -277,8 +277,8 @@ describe("updateBillingInfoLogic", () => {
         balance: 1200,
         status: "pending",
         subMeters: [
-          { tenantUserId: kitchen.id, reading: 250, status: "pending" },
-          { tenantUserId: garage.id, reading: 400, status: "pending" },
+          { tenantUserId: kitchen.id, reading: 250 },
+          { tenantUserId: garage.id, reading: 400 },
         ],
       },
       userId
@@ -300,9 +300,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "pending",
-        subMeters: [
-          { id: kitchenReading.id!, tenantUserId: kitchen.id, reading: 250, status: "pending" },
-        ],
+        subMeters: [{ id: kitchenReading.id!, tenantUserId: kitchen.id, reading: 250 }],
       },
       userId
     );
@@ -343,7 +341,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: kitchen.id, reading: 100, status: "pending" }],
+        subMeters: [{ tenantUserId: kitchen.id, reading: 100 }],
       },
       userId
     );
@@ -354,7 +352,7 @@ describe("updateBillingInfoLogic", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "pending",
-        subMeters: [{ tenantUserId: kitchen.id, reading: 250, status: "pending" }],
+        subMeters: [{ tenantUserId: kitchen.id, reading: 250 }],
       },
       userId
     );
@@ -371,8 +369,8 @@ describe("updateBillingInfoLogic", () => {
         balance: 1200,
         status: "pending",
         subMeters: [
-          { id: subB.id!, tenantUserId: kitchen.id, reading: 300, status: "pending" },
-          { tenantUserId: garage.id, reading: 500, status: "pending" },
+          { id: subB.id!, tenantUserId: kitchen.id, reading: 300 },
+          { tenantUserId: garage.id, reading: 500 },
         ],
       },
       userId
@@ -408,7 +406,7 @@ describe("updateBillingInfoLogic", () => {
           totalkWh: 1000,
           balance: 1000,
           status: "pending",
-          subMeters: [{ tenantUserId: kitchen.id, reading, status: "pending" }],
+          subMeters: [{ tenantUserId: kitchen.id, reading }],
         },
         userId
       );
@@ -425,7 +423,7 @@ describe("updateBillingInfoLogic", () => {
           totalkWh: 1000,
           balance: 1000,
           status: "pending",
-          subMeters: [{ id: subA.id!, tenantUserId: kitchen.id, reading: 100, status: "pending" }],
+          subMeters: [{ id: subA.id!, tenantUserId: kitchen.id, reading: 100 }],
         },
         userId
       );

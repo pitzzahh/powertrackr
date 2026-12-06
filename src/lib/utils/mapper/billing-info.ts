@@ -12,6 +12,7 @@ export function billingInfoToDto(original: ExtendedBillingInfoTableView): Billin
     id: original.id,
     userId: original.userId,
     date: original.date,
+    dueDate: original.dueDate,
     totalkWh: original.totalkWh,
     balance: original.balance,
     payPerkWh: original.payPerkWh,
