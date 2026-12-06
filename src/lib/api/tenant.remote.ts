@@ -2,7 +2,7 @@ import { query, form, command } from "$app/server";
 import { requireAuth } from "#lib/server/auth.js";
 import { EMPTY_SCHEMA } from "#lib/validators/shared.js";
 import { db } from "#lib/server/db/index.js";
-import { and, desc, eq, inArray, isNull, max, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import {
   tenantReading,
   readingSubmission,
@@ -176,7 +176,9 @@ export const getMyMeter = query(EMPTY_SCHEMA, async (): Promise<MyMeter> => {
     .where(
       and(
         eq(tenantReading.tenantUserId, session.userId),
-        ownerId ? eq(billingInfo.userId, ownerId) : undefined
+        eq(billingInfo.userId, ownerId),
+        // An open billing waiting for this tenant's reading is not billed yet.
+        isNotNull(tenantReading.reading)
       )
     )
     .orderBy(desc(billingInfo.date))

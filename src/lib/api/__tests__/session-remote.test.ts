@@ -4,21 +4,11 @@ import { eq } from "drizzle-orm";
 
 const state = vi.hoisted(() => ({ event: null as unknown }));
 
-// Like remoteServerMock, but queries run their handler so getMySessions can be asserted.
+// Queries run their handler so getMySessions can be asserted.
 vi.mock("$app/server", async () => {
   const { remoteServerMock } =
     await import("#lib/server/crud/__tests__/helpers/remote-handlers.js");
-  const base = remoteServerMock(() => state.event);
-  return {
-    ...base,
-    query: (...args: unknown[]) => {
-      const handler = args.at(-1) as (arg: unknown) => Promise<unknown>;
-      return Object.assign(
-        (arg: unknown) => Object.assign(handler(arg), { refresh: async () => {} }),
-        { __: { type: "query" } }
-      );
-    },
-  };
+  return remoteServerMock(() => state.event, { runQueries: true });
 });
 
 import { getMySessions, revokeSession, revokeOtherSessions } from "#lib/api/session.remote.js";

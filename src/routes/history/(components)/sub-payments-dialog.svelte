@@ -69,7 +69,8 @@
 {/snippet}
 
 <DynamicModal bind:open {onOpenChange} title="Sub Payments for [{billingInfo.dateFormatted}]">
-  <ScrollArea class="max-h-96 pr-2.5">
+  <!-- Tall enough for the payments list and form; scrolls past 70% of the viewport. -->
+  <ScrollArea maxHeight="min(70vh, 44rem)" class="pr-2.5">
     {#each billingInfo.subMeters as subMeter, index (subMeter.id)}
       <div class="space-y-2">
         {@render paymentCard(subMeter, index)}

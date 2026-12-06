@@ -12,7 +12,7 @@
   <title>Statement • PowerTrackr</title>
 </svelte:head>
 
-<div class="mx-auto max-w-2xl space-y-4 pb-4">
+<div class="mx-auto w-full max-w-2xl space-y-4 pb-4">
   <div class="flex items-center justify-between gap-3 print:hidden">
     <Button variant="outline" size="sm" onclick={() => history.back()}>Back</Button>
     <Button size="sm" disabled={!statement.current} onclick={() => window.print()}>
@@ -46,8 +46,10 @@
         <dd class="text-right">{formatEnergy(s.usageKwh)}</dd>
         <dt class="text-muted-foreground">Rate</dt>
         <dd class="text-right">{formatNumber(s.payPerkWh)}/kWh</dd>
-        <dt class="border-t pt-2 font-medium">Amount charged</dt>
-        <dd class="border-t pt-2 text-right font-semibold">{formatNumber(s.amount)}</dd>
+      </dl>
+      <dl class="-mt-4 grid grid-cols-[auto_1fr] gap-x-6 border-t pt-2 tabular-nums">
+        <dt class="font-medium">Amount charged</dt>
+        <dd class="text-right font-semibold">{formatNumber(s.amount)}</dd>
       </dl>
 
       <section class="space-y-2">

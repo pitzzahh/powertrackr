@@ -69,10 +69,13 @@
     ],
   });
 
+  // Billing data and quick actions are the owner's; tenant accounts get a 403 for them.
+  const isOwner = $derived(!!user && !user.ownerId);
+
   watch(
     () => user?.id,
     () => {
-      if (user?.id) {
+      if (user?.id && !user.ownerId) {
         latestBillingStore.fetchData();
       }
     }
@@ -101,7 +104,7 @@
       <div class="flex items-center justify-center gap-4">
         <div class="hidden items-center justify-center gap-2 md:flex">
           {#each quickActions as quickAction (quickAction.label)}
-            {#if quickAction.visible}
+            {#if quickAction.visible && isOwner}
               {@const Icon = quickAction.icon}
               <Button
                 class={buttonVariants()}
