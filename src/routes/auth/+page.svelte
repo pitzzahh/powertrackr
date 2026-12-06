@@ -32,7 +32,7 @@
       </Button>
     </div>
     <div class="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
-      <ScrollArea class="h-full w-full">
+      <ScrollArea maxHeight="none" class="h-full w-full">
         <div class="flex min-h-full items-center justify-center">
           <div class="w-full max-w-md">
             {#if ["login", "register"].includes(data.action)}
