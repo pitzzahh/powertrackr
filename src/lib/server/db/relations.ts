@@ -103,5 +103,9 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.readingSubmission.tenantUserId,
       to: r.user.id,
     }),
+    billingInfo: r.one.billingInfo({
+      from: r.readingSubmission.billingInfoId,
+      to: r.billingInfo.id,
+    }),
   },
 }));

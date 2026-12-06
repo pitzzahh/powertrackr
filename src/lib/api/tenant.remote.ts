@@ -2,7 +2,7 @@ import { query, form, command } from "$app/server";
 import { requireAuth } from "#lib/server/auth.js";
 import { EMPTY_SCHEMA } from "#lib/validators/shared.js";
 import { db } from "#lib/server/db/index.js";
-import { and, count, desc, eq, inArray, isNull, max, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, max, ne, or, sql } from "drizzle-orm";
 import {
   tenantReading,
   readingSubmission,
@@ -14,12 +14,16 @@ import {
 import { deleteUserBy, getUserBy } from "#lib/server/crud/user-crud.js";
 import { addUser } from "#lib/server/crud/user-crud.js";
 import { getLastTenantReading } from "#lib/server/crud/billing-usage.js";
-import { finalizeBillingInfoLogic } from "#lib/server/crud/billing-logic.js";
 import { hashPassword } from "#lib/server/encryption.js";
-import { calculatePayPerKwh } from "#lib";
 import { refreshBillingData } from "./billing-refresh";
 import { settle } from "#lib/utils/settlement.js";
 import { getOutstandingByTenant } from "#lib/server/crud/tenant-payment-logic.js";
+import {
+  approveSubmissionLogic,
+  getLatestSubmissionFor,
+  getPendingReviewsLogic,
+  rejectSubmissionLogic,
+} from "#lib/server/crud/reading-review-logic.js";
 import { error, invalid } from "@sveltejs/kit";
 import {
   CREATE_TENANT_SCHEMA,
@@ -27,14 +31,32 @@ import {
   DELETE_TENANT_SCHEMA,
   SUBMIT_READING_SCHEMA,
   UPDATE_SUBMISSION_SCHEMA,
+  APPROVE_SUBMISSION_SCHEMA,
+  REJECT_SUBMISSION_SCHEMA,
 } from "#lib/validators/tenant.js";
 import type {
   ComputedBilling,
   MyMeter,
   PendingBilling,
+  PendingReview,
+  ReadingSubmission,
   TenantWithMeters,
 } from "#lib/types/tenant.js";
 import type { NewUser } from "#lib/types/user.js";
+
+// Rejected readings are not the tenant's real reading, so they never raise the floor.
+const notRejected = or(
+  isNull(readingSubmission.reviewStatus),
+  ne(readingSubmission.reviewStatus, "rejected")
+);
+
+// Drizzle wraps driver errors, so the constraint message may sit in `cause`.
+function isUniqueViolation(err: unknown): boolean {
+  for (let e: unknown = err; e; e = (e as { cause?: unknown }).cause) {
+    if (String(e).includes("UNIQUE constraint failed")) return true;
+  }
+  return false;
+}
 
 // Form to create a tenant account (owner vouches for the credentials)
 export const createTenant = form(CREATE_TENANT_SCHEMA, async (data, issues): Promise<NewUser> => {
@@ -117,7 +139,7 @@ export const getTenants = query(EMPTY_SCHEMA, async (): Promise<TenantWithMeters
       createdAt: readingSubmission.createdAt,
     })
     .from(readingSubmission)
-    .where(inArray(readingSubmission.tenantUserId, tenantIds));
+    .where(and(inArray(readingSubmission.tenantUserId, tenantIds), notRejected));
   const latestSubmissionByTenant = new Map<string, { reading: number; createdAt: Date }>();
   for (const s of submissions) {
     const current = latestSubmissionByTenant.get(s.tenantUserId);
@@ -158,10 +180,14 @@ export const getMyMeter = query(EMPTY_SCHEMA, async (): Promise<MyMeter> => {
     .limit(1);
 
   const [latestSubmission] = await db()
-    .select({ reading: readingSubmission.reading, createdAt: readingSubmission.createdAt })
+    .select({
+      reading: readingSubmission.reading,
+      createdAt: readingSubmission.createdAt,
+      reviewStatus: readingSubmission.reviewStatus,
+    })
     .from(readingSubmission)
-    .where(eq(readingSubmission.tenantUserId, session.userId))
-    .orderBy(desc(readingSubmission.createdAt))
+    .where(and(eq(readingSubmission.tenantUserId, session.userId), notRejected))
+    .orderBy(desc(readingSubmission.createdAt), desc(sql`rowid`))
     .limit(1);
 
   const outstanding = (await getOutstandingByTenant([session.userId])).get(session.userId) ?? 0;
@@ -170,9 +196,7 @@ export const getMyMeter = query(EMPTY_SCHEMA, async (): Promise<MyMeter> => {
     tenantUserId: session.userId,
     name: authUser.name,
     lastBilledReading: lastBilled?.reading ?? null,
-    latestSubmission: latestSubmission
-      ? { reading: latestSubmission.reading, createdAt: latestSubmission.createdAt }
-      : null,
+    latestSubmission: latestSubmission ?? null,
     outstanding,
   };
 });
@@ -192,7 +216,7 @@ export const submitReading = form(
     const [{ submittedMax }] = await db()
       .select({ submittedMax: max(readingSubmission.reading) })
       .from(readingSubmission)
-      .where(eq(readingSubmission.tenantUserId, session.userId));
+      .where(and(eq(readingSubmission.tenantUserId, session.userId), notRejected));
 
     const floor = Math.max(billedMax ?? 0, submittedMax ?? 0);
     if (reading < floor) {
@@ -231,51 +255,27 @@ export const submitReading = form(
       error(400, "This billing has no pending reading for you");
     }
 
-    // Fill the tenant's pending row and materialize their usage + payment now
-    // (the rate is known from the billing).
-    const prev = await getLastTenantReading(billing.userId, session.userId, billing.date);
-    const payPerKwh = calculatePayPerKwh(billing.balance, billing.totalkWh);
-    const usage = prev === null ? 0 : reading - prev;
-    const amount = Number((usage * payPerKwh).toFixed(2));
-    const subPaymentId = crypto.randomUUID();
-
-    const [[created], , filled] = await db().batch([
-      db().insert(readingSubmission).values(submission).returning(),
-      db().insert(payment).values({ id: subPaymentId, amount, date: new Date() }),
-      db()
-        .update(tenantReading)
-        // Submitting is not paying: the charge starts unpaid (a zero charge is settled).
-        .set({ reading, subkWh: usage, paymentId: subPaymentId, status: settle(amount, []).status })
-        .where(and(eq(tenantReading.id, pendingRow.id), isNull(tenantReading.reading)))
-        .returning({ id: tenantReading.id }),
-    ]);
-    if (filled.length === 0) {
-      // A concurrent submit filled the row first; drop the rows we created.
-      await db().batch([
-        db().delete(payment).where(eq(payment.id, subPaymentId)),
-        db().delete(readingSubmission).where(eq(readingSubmission.id, submission.id)),
-      ]);
-      error(409, "This reading was already submitted");
+    // The owner reviews it first: usage, payment and finalize run on approval.
+    const waiting = await getLatestSubmissionFor(session.userId, billingInfoId);
+    if (waiting?.reviewStatus === "pending") {
+      error(409, "Your reading for this billing is waiting for the owner's approval");
     }
-
-    // Once every tenant has submitted, finalize so the main payment lands too.
-    const [{ pendingCount }] = await db()
-      .select({ pendingCount: count() })
-      .from(tenantReading)
-      .where(and(eq(tenantReading.billingInfoId, billingInfoId), isNull(tenantReading.reading)));
-    if ((pendingCount ?? 0) === 0) {
-      try {
-        await finalizeBillingInfoLogic(billingInfoId, billing.userId);
-      } catch (err) {
-        // The reading is recorded; a finalize failure (e.g. implausible
-        // balance) stays visible to the owner to fix and finalize manually.
-        console.error("Auto-finalize failed for billing", billingInfoId, err);
+    let created: ReadingSubmission;
+    try {
+      [created] = await db()
+        .insert(readingSubmission)
+        .values({ ...submission, billingInfoId, reviewStatus: "pending" })
+        .returning();
+    } catch (err) {
+      // The partial unique index refused a second pending reading (a concurrent submit).
+      if (isUniqueViolation(err)) {
+        error(409, "Your reading for this billing is waiting for the owner's approval");
       }
+      throw err;
     }
 
     void getMyMeter({}).refresh();
     void getPendingBillings({}).refresh();
-    void getCurrentBilling({}).refresh();
     return created;
   }
 );
@@ -303,6 +303,7 @@ export const getPendingBillings = query(EMPTY_SCHEMA, async (): Promise<PendingB
       lastBilledReading: ownerId
         ? await getLastTenantReading(ownerId, session.userId, p.date)
         : null,
+      submission: await getLatestSubmissionFor(session.userId, p.billingInfoId),
     }))
   );
 });
@@ -407,14 +408,18 @@ export const updateSubmission = form(UPDATE_SUBMISSION_SCHEMA, async ({ reading 
   if (!authUser.ownerId) error(403, "Only tenants can update submissions");
 
   const [latest] = await db()
-    .select({ id: readingSubmission.id })
+    .select({ id: readingSubmission.id, reviewStatus: readingSubmission.reviewStatus })
     .from(readingSubmission)
-    .where(eq(readingSubmission.tenantUserId, session.userId))
-    .orderBy(desc(readingSubmission.createdAt))
+    .where(and(eq(readingSubmission.tenantUserId, session.userId), notRejected))
+    .orderBy(desc(readingSubmission.createdAt), desc(sql`rowid`))
     .limit(1);
 
   if (!latest) {
     error(400, "No submission to update");
+  }
+  // An approved reading is already billed; editing it here would not change the bill.
+  if (latest.reviewStatus === "approved") {
+    error(409, "This reading was already approved by the owner");
   }
 
   // Floor: the last billed reading or the tenant's other submissions
@@ -426,7 +431,11 @@ export const updateSubmission = form(UPDATE_SUBMISSION_SCHEMA, async ({ reading 
     .select({ submittedMax: max(readingSubmission.reading) })
     .from(readingSubmission)
     .where(
-      and(eq(readingSubmission.tenantUserId, session.userId), ne(readingSubmission.id, latest.id))
+      and(
+        eq(readingSubmission.tenantUserId, session.userId),
+        ne(readingSubmission.id, latest.id),
+        notRejected
+      )
     );
 
   const floor = Math.max(billedMax ?? 0, submittedMax ?? 0);
@@ -434,12 +443,47 @@ export const updateSubmission = form(UPDATE_SUBMISSION_SCHEMA, async ({ reading 
     invalid(issues.reading("Reading must not be lower than the last recorded reading"));
   }
 
+  // Guarded: the owner may have reviewed it since it was read above.
   const [updated] = await db()
     .update(readingSubmission)
     .set({ reading })
-    .where(eq(readingSubmission.id, latest.id))
+    .where(
+      and(
+        eq(readingSubmission.id, latest.id),
+        or(isNull(readingSubmission.reviewStatus), eq(readingSubmission.reviewStatus, "pending"))
+      )
+    )
     .returning();
+  if (!updated) error(409, "This reading was already reviewed by the owner");
 
   void getMyMeter({}).refresh();
+  void getPendingBillings({}).refresh();
   return updated;
+});
+
+// Owner: tenant readings for pending billings that wait for approval.
+export const getPendingReviews = query(EMPTY_SCHEMA, async (): Promise<PendingReview[]> => {
+  const { user: authUser, session } = requireAuth();
+  if (authUser.ownerId) error(403, "Only owners review readings");
+  return getPendingReviewsLogic(session.userId);
+});
+
+// Owner approves: the reading's usage and charge are applied, finalizing when it was the last one.
+export const approveSubmission = command(APPROVE_SUBMISSION_SCHEMA, async ({ id }) => {
+  const { user: authUser, session } = requireAuth();
+  if (authUser.ownerId) error(403, "Only owners review readings");
+  const approved = await approveSubmissionLogic(session.userId, id);
+  void getPendingReviews({}).refresh();
+  refreshBillingData();
+  return approved;
+});
+
+// Owner rejects with a reason the tenant sees; they can resubmit.
+export const rejectSubmission = command(REJECT_SUBMISSION_SCHEMA, async ({ id, reason }) => {
+  const { user: authUser, session } = requireAuth();
+  if (authUser.ownerId) error(403, "Only owners review readings");
+  const rejected = await rejectSubmissionLogic(session.userId, id, reason);
+  void getPendingReviews({}).refresh();
+  void getTenants({}).refresh();
+  return rejected;
 });

@@ -55,7 +55,7 @@
               {meter.latestSubmission.reading} ({formatDate(meter.latestSubmission.createdAt)})
             </p>
           </div>
-          {#if !editing}
+          {#if !editing && meter.latestSubmission.reviewStatus !== "approved"}
             <Button type="button" variant="outline" size="sm" onclick={startEdit}>
               <Pencil class="size-3.5" />
               Edit

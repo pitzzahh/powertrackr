@@ -1,16 +1,18 @@
 <script lang="ts">
   import { Button } from "#lib/components/ui/button/index.js";
   import { CirclePlus } from "#lib/assets/icons.js";
-  import { getTenants } from "#lib/api/tenant.remote.js";
+  import { getPendingReviews, getTenants } from "#lib/api/tenant.remote.js";
   import type { TenantWithMeters } from "#lib/types/tenant.js";
   import TenantCard from "./(components)/tenant-card.svelte";
   import AddTenantDialog from "./(components)/add-tenant-dialog.svelte";
   import EditTenantDialog from "./(components)/edit-tenant-dialog.svelte";
   import DeleteTenantDialog from "./(components)/delete-tenant-dialog.svelte";
+  import PendingReviews from "./(components)/pending-reviews.svelte";
 
   // The query drives the page reactively. Mutations refresh it server-side
   // (single-flight), so `current` updates without any client-side re-fetch.
   const tenantsQuery = getTenants({});
+  const reviewsQuery = getPendingReviews({});
 
   let openAdd = $state(false);
   let openEdit = $state(false);
@@ -37,6 +39,10 @@
       Add Tenant
     </Button>
   </div>
+
+  {#if reviewsQuery.current?.length}
+    <PendingReviews reviews={reviewsQuery.current} />
+  {/if}
 
   {#if tenantsQuery.error}
     <div class="flex items-center justify-center py-8 text-muted-foreground">

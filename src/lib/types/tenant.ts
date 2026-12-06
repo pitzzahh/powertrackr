@@ -11,6 +11,8 @@ export type ReadingSubmission = Infer<typeof READING_SUBMISSION_SELECT_SCHEMA>;
 export type NewReadingSubmission = Infer<typeof READING_SUBMISSION_INSERT_SCHEMA>;
 
 type LatestSubmission = Pick<ReadingSubmission, "reading" | "createdAt">;
+// The tenant's own view also knows if the owner approved it (then it can't be edited).
+type MyLatestSubmission = LatestSubmission & Pick<ReadingSubmission, "reviewStatus">;
 
 // Remote query outputs, derived from the entity types.
 export type TenantWithMeters = Pick<User, "id" | "name" | "email"> & {
@@ -23,13 +25,27 @@ export type TenantWithMeters = Pick<User, "id" | "name" | "email"> & {
 export type MyMeter = Pick<User, "name"> & {
   tenantUserId: User["id"];
   lastBilledReading: TenantReading["reading"];
-  latestSubmission: LatestSubmission | null;
+  latestSubmission: MyLatestSubmission | null;
   /** Running balance: unpaid charges across every billed period. */
   outstanding: number;
 };
 
 export type PendingBilling = Pick<BillingInfo, "date"> & {
   billingInfoId: BillingInfo["id"];
+  lastBilledReading: TenantReading["reading"];
+  /** The tenant's latest reading for this billing: waiting for review, or rejected (with why). */
+  submission: Pick<ReadingSubmission, "reading" | "reviewStatus" | "rejectionReason"> | null;
+};
+
+/** A tenant reading waiting for the owner's approval. */
+export type PendingReview = Pick<
+  ReadingSubmission,
+  "id" | "tenantUserId" | "reading" | "createdAt"
+> & {
+  tenantName: User["name"];
+  billingInfoId: BillingInfo["id"];
+  billingDate: BillingInfo["date"];
+  /** Baseline the reading's usage will be measured from (null for a first reading). */
   lastBilledReading: TenantReading["reading"];
 };
 
