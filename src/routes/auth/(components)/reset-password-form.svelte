@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import {
     FieldGroup,
     Field,
@@ -44,21 +45,23 @@
 </script>
 
 <form
-  {...resetPassword.enhance(async ({ submit }) => {
-    status = "processing";
-    const toastId = showLoading("Resetting your password...");
-    try {
-      await submit();
-      showSuccess("Password reset successfully. You can now log in with your new password.");
-    } catch (e) {
-      const message = isHttpError(e) ? e.body.message : String(e);
-      console.log({ e });
-      showError(message || "Failed to reset password. Please try again.");
-    } finally {
-      toast.dismiss(toastId);
-      status = "idle";
-    }
-  })}
+  {...resetPassword.enhance(
+    releaseFocusDuringSubmit(async ({ submit }) => {
+      status = "processing";
+      const toastId = showLoading("Resetting your password...");
+      try {
+        await submit();
+        showSuccess("Password reset successfully. You can now log in with your new password.");
+      } catch (e) {
+        const message = isHttpError(e) ? e.body.message : String(e);
+        console.log({ e });
+        showError(message || "Failed to reset password. Please try again.");
+      } finally {
+        toast.dismiss(toastId);
+        status = "idle";
+      }
+    })
+  )}
   class={["flex flex-col gap-6", className]}
   bind:this={ref}
   {...restProps}

@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import * as Field from "#lib/components/ui/field/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
@@ -33,21 +34,23 @@
     {#key tenant.id}
       <form
         id="edit-tenant-form"
-        {...updateTenant.enhance(async ({ submit }) => {
-          if (busy) return;
-          busy = true;
-          if (
-            await notifyResult({
-              run: submit,
-              issues: () => fields.allIssues(),
-              success: "Tenant updated",
-              failure: "Failed to update tenant",
-            })
-          ) {
-            open = false;
-          }
-          busy = false;
-        })}
+        {...updateTenant.enhance(
+          releaseFocusDuringSubmit(async ({ submit }) => {
+            if (busy) return;
+            busy = true;
+            if (
+              await notifyResult({
+                run: submit,
+                issues: () => fields.allIssues(),
+                success: "Tenant updated",
+                failure: "Failed to update tenant",
+              })
+            ) {
+              open = false;
+            }
+            busy = false;
+          })
+        )}
         class="space-y-4"
       >
         <input type="hidden" {...fields.tenantUserId.as("text")} value={tenant.id} />

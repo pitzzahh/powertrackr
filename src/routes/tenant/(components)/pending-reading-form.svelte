@@ -9,7 +9,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Loader } from "#lib/assets/icons.js";
-  import { fieldInputProps } from "#lib/utils/field.js";
+  import { fieldInputProps, releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { formatDate } from "#lib/utils/format.js";
   import { submitReading } from "#lib/api/tenant.remote.js";
   import { notifyResult } from "#lib/utils/notify.js";
@@ -48,17 +48,19 @@
       </Alert.Root>
     {/if}
     <form
-      {...form.enhance(async ({ submit, fields }) => {
-        if (busy) return;
-        busy = true;
-        await notifyResult({
-          run: submit,
-          issues: () => fields.allIssues(),
-          success: "Reading sent to the owner for approval",
-          failure: "Failed to submit reading",
-        });
-        busy = false;
-      })}
+      {...form.enhance(
+        releaseFocusDuringSubmit(async ({ submit, fields }) => {
+          if (busy) return;
+          busy = true;
+          await notifyResult({
+            run: submit,
+            issues: () => fields.allIssues(),
+            success: "Reading sent to the owner for approval",
+            failure: "Failed to submit reading",
+          });
+          busy = false;
+        })
+      )}
       class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start"
     >
       <input

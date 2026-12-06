@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { useModalFooter } from "#lib/components/dynamic-modal.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as FileDropZone from "#lib/components/file-drop-zone/index.js";
@@ -73,34 +74,36 @@
 <div class="w-full">
   <form
     id="settings-import-form"
-    {...importBillingFile.enhance(async ({ submit, element }) => {
-      if (!file || !items) {
-        showInspectorWarning();
-        return;
-      }
-      if (busy) return;
-      busy = true;
-      errors = [];
-      const toastId = showLoading("Importing data", "Please wait...");
-      try {
-        await submit();
-        const issues = importBillingFile.fields.allIssues() ?? [];
-        if (issues.length > 0) {
-          errors = issues.map((i) => i.message);
-        } else {
-          showSuccess("Import successful");
-          items = null;
-          element.reset();
-          billingStore.refresh();
-          consumptionStore.refresh();
+    {...importBillingFile.enhance(
+      releaseFocusDuringSubmit(async ({ submit, element }) => {
+        if (!file || !items) {
+          showInspectorWarning();
+          return;
         }
-      } catch (e) {
-        errors = [(isHttpError(e) && e.body.message) || "Import failed"];
-      } finally {
-        toast.dismiss(toastId);
-        busy = false;
-      }
-    })}
+        if (busy) return;
+        busy = true;
+        errors = [];
+        const toastId = showLoading("Importing data", "Please wait...");
+        try {
+          await submit();
+          const issues = importBillingFile.fields.allIssues() ?? [];
+          if (issues.length > 0) {
+            errors = issues.map((i) => i.message);
+          } else {
+            showSuccess("Import successful");
+            items = null;
+            element.reset();
+            billingStore.refresh();
+            consumptionStore.refresh();
+          }
+        } catch (e) {
+          errors = [(isHttpError(e) && e.body.message) || "Import failed"];
+        } finally {
+          toast.dismiss(toastId);
+          busy = false;
+        }
+      })
+    )}
     enctype="multipart/form-data"
     bind:this={formEl}
     class="flex w-full flex-col gap-2"
@@ -117,9 +120,7 @@
       </FileDropZone.Root>
     </div>
 
-    <div
-      class="flex place-items-center justify-between gap-2"
-    >
+    <div class="flex place-items-center justify-between gap-2">
       {#if file}
         <div class="flex flex-col">
           <span>{file.name}</span>

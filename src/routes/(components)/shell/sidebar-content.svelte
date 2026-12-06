@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { Button, buttonVariants } from "#lib/components/ui/button/index.js";
   import { cn } from "#lib/utils/style.js";
   import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
@@ -217,15 +218,17 @@
     <AlertDialog.Footer class="flex flex-row justify-end gap-2">
       <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
       <form
-        {...signout.enhance(({ submit }) => {
-          const toastId = showLoading("Logging out");
-          status = "processing";
-          submit().finally(() => {
-            status = "idle";
-            toast.dismiss(toastId);
-            showSuccess("Logged out successfully");
-          });
-        })}
+        {...signout.enhance(
+          releaseFocusDuringSubmit(({ submit }) => {
+            const toastId = showLoading("Logging out");
+            status = "processing";
+            submit().finally(() => {
+              status = "idle";
+              toast.dismiss(toastId);
+              showSuccess("Logged out successfully");
+            });
+          })
+        )}
         class="flex"
       >
         <AlertDialog.Action type="submit" aria-busy={status === "processing"}>

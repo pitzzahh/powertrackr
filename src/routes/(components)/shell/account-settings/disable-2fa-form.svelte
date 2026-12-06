@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { useModalFooter } from "#lib/components/dynamic-modal.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import OtpCodeInput from "#lib/components/otp-code-input.svelte";
@@ -25,19 +26,21 @@
   <form
     id={FORM_ID}
     class="mt-4 flex justify-center"
-    {...disable2FA.enhance(async ({ submit, element }) => {
-      if (busy) return;
-      busy = true;
-      const saved = await notifyResult({
-        loading: "Disabling 2FA...",
-        success: "2FA disabled successfully",
-        failure: "Failed to disable 2FA",
-        run: submit,
-        issues: () => disable2FA.fields.allIssues(),
-      });
-      if (saved) element.reset();
-      busy = false;
-    })}
+    {...disable2FA.enhance(
+      releaseFocusDuringSubmit(async ({ submit, element }) => {
+        if (busy) return;
+        busy = true;
+        const saved = await notifyResult({
+          loading: "Disabling 2FA...",
+          success: "2FA disabled successfully",
+          failure: "Failed to disable 2FA",
+          run: submit,
+          issues: () => disable2FA.fields.allIssues(),
+        });
+        if (saved) element.reset();
+        busy = false;
+      })
+    )}
   >
     <OtpCodeInput field={disable2FA.fields.code} />
   </form>

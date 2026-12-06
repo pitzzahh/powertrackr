@@ -56,7 +56,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Checkbox } from "#lib/components/ui/checkbox/index.js";
   import { CirclePlus, Loader } from "#lib/assets/icons.js";
-  import { fieldInputProps } from "#lib/utils/field.js";
+  import { fieldInputProps, releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { getChangedData, omit } from "#lib/utils/mapper.js";
   import { resolvePreviousReadings } from "#lib/utils/previous-reading.js";
   import { createBillingInfo, updateBillingInfo } from "#lib/api/billing-info.remote.js";
@@ -326,32 +326,34 @@
   <form
     id="{identity}-form"
     class="flex flex-col gap-6"
-    {...currentAction.enhance(async ({ submit, element }) => {
-      if (!CAN_SUBMIT) {
-        showInspectorWarning();
-        return;
-      }
-      const toastId = showLoading(
-        action === "add" ? "Creating billing info..." : "Updating billing info..."
-      );
-      try {
-        asyncState = "processing";
-        await submit();
-        const issues = currentAction.fields.allIssues?.() || [];
-        if (issues.length > 0) {
-          callback?.(false, action, { error: issues.map((i) => i.message).join(", ") });
-        } else {
-          open = false;
-          callback?.(true, action);
+    {...currentAction.enhance(
+      releaseFocusDuringSubmit(async ({ submit, element }) => {
+        if (!CAN_SUBMIT) {
+          showInspectorWarning();
+          return;
         }
-        element.reset();
-      } catch (error) {
-        callback?.(false, action, { error: (error as Error).message });
-      } finally {
-        asyncState = "idle";
-        toast.dismiss(toastId);
-      }
-    })}
+        const toastId = showLoading(
+          action === "add" ? "Creating billing info..." : "Updating billing info..."
+        );
+        try {
+          asyncState = "processing";
+          await submit();
+          const issues = currentAction.fields.allIssues?.() || [];
+          if (issues.length > 0) {
+            callback?.(false, action, { error: issues.map((i) => i.message).join(", ") });
+          } else {
+            open = false;
+            callback?.(true, action);
+          }
+          element.reset();
+        } catch (error) {
+          callback?.(false, action, { error: (error as Error).message });
+        } finally {
+          asyncState = "idle";
+          toast.dismiss(toastId);
+        }
+      })
+    )}
   >
     <!-- Main Billing Info Fields -->
     <div class="space-y-4">

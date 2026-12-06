@@ -8,7 +8,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import DynamicModal from "#lib/components/dynamic-modal.svelte";
   import { Loader } from "#lib/assets/icons.js";
-  import { fieldInputProps } from "#lib/utils/field.js";
+  import { fieldInputProps, releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { createTenant } from "#lib/api/tenant.remote.js";
   import { notifyResult } from "#lib/utils/notify.js";
 
@@ -26,21 +26,23 @@
 >
   <form
     id="add-tenant-form"
-    {...createTenant.enhance(async ({ submit }) => {
-      if (busy) return;
-      busy = true;
-      if (
-        await notifyResult({
-          run: submit,
-          issues: () => fields.allIssues(),
-          success: "Tenant created",
-          failure: "Failed to create tenant",
-        })
-      ) {
-        open = false;
-      }
-      busy = false;
-    })}
+    {...createTenant.enhance(
+      releaseFocusDuringSubmit(async ({ submit }) => {
+        if (busy) return;
+        busy = true;
+        if (
+          await notifyResult({
+            run: submit,
+            issues: () => fields.allIssues(),
+            success: "Tenant created",
+            failure: "Failed to create tenant",
+          })
+        ) {
+          open = false;
+        }
+        busy = false;
+      })
+    )}
     class="space-y-4"
   >
     <Field.Field>

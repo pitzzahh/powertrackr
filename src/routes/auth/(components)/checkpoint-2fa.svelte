@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import OtpCodeInput from "#lib/components/otp-code-input.svelte";
   import { FieldGroup, Field, FieldLabel, FieldError } from "#lib/components/ui/field/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -25,28 +26,30 @@
       showWarning("Two Factor Authentication Required");
     }}
     class="flex w-full flex-col gap-6"
-    {...checkpoint2FA.enhance(async ({ submit, element }) => {
-      if (status === "processing") return;
-      status = "processing";
-      const toastId = showLoading("Verifying two-factor authentication...");
-      try {
-        await submit();
-        const issues = checkpoint2FA.fields.allIssues?.() || [];
-        if (issues.length > 0) {
-          showWarning(issues.map((i) => i.message).join(", "));
-        } else {
-          element.reset();
-          showSuccess("Two-factor authentication verified");
+    {...checkpoint2FA.enhance(
+      releaseFocusDuringSubmit(async ({ submit, element }) => {
+        if (status === "processing") return;
+        status = "processing";
+        const toastId = showLoading("Verifying two-factor authentication...");
+        try {
+          await submit();
+          const issues = checkpoint2FA.fields.allIssues?.() || [];
+          if (issues.length > 0) {
+            showWarning(issues.map((i) => i.message).join(", "));
+          } else {
+            element.reset();
+            showSuccess("Two-factor authentication verified");
+          }
+        } catch (e) {
+          const message = isHttpError(e) ? e.body?.message : String(e);
+          console.error("Checkpoint2FA error:", e);
+          showWarning(message || "Failed to verify two-factor code. Please try again.");
+        } finally {
+          toast.dismiss(toastId);
+          status = "idle";
         }
-      } catch (e) {
-        const message = isHttpError(e) ? e.body?.message : String(e);
-        console.error("Checkpoint2FA error:", e);
-        showWarning(message || "Failed to verify two-factor code. Please try again.");
-      } finally {
-        toast.dismiss(toastId);
-        status = "idle";
-      }
-    })}
+      })
+    )}
   >
     <FieldGroup>
       <div class="flex flex-col items-center gap-1 text-center">
@@ -85,17 +88,19 @@
 {/if}
 <div class="mt-4 flex justify-center">
   <form
-    {...signout.enhance(async ({ submit }) => {
-      const toastId = showLoading("Logging out...");
-      try {
-        await submit();
-        showSuccess("Logged out successfully");
-      } catch (e) {
-        showError("Failed to logout. Please try again.");
-      } finally {
-        toast.dismiss(toastId);
-      }
-    })}
+    {...signout.enhance(
+      releaseFocusDuringSubmit(async ({ submit }) => {
+        const toastId = showLoading("Logging out...");
+        try {
+          await submit();
+          showSuccess("Logged out successfully");
+        } catch (e) {
+          showError("Failed to logout. Please try again.");
+        } finally {
+          toast.dismiss(toastId);
+        }
+      })
+    )}
     class="flex"
   >
     <Button

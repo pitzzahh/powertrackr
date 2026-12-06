@@ -10,7 +10,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Loader, Pencil, Zap } from "#lib/assets/icons.js";
-  import { fieldInputProps } from "#lib/utils/field.js";
+  import { fieldInputProps, releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { formatDate, formatNumber } from "#lib/utils/format.js";
   import { updateSubmission } from "#lib/api/tenant.remote.js";
   import { notifyResult } from "#lib/utils/notify.js";
@@ -65,21 +65,23 @@
 
         {#if editing}
           <form
-            {...form.enhance(async ({ submit, fields }) => {
-              if (saving) return;
-              saving = true;
-              if (
-                await notifyResult({
-                  run: submit,
-                  issues: () => fields.allIssues(),
-                  success: "Submission updated",
-                  failure: "Failed to update submission",
-                })
-              ) {
-                editing = false;
-              }
-              saving = false;
-            })}
+            {...form.enhance(
+              releaseFocusDuringSubmit(async ({ submit, fields }) => {
+                if (saving) return;
+                saving = true;
+                if (
+                  await notifyResult({
+                    run: submit,
+                    issues: () => fields.allIssues(),
+                    success: "Submission updated",
+                    failure: "Failed to update submission",
+                  })
+                ) {
+                  editing = false;
+                }
+                saving = false;
+              })
+            )}
             class="space-y-4"
           >
             <Field.Field>

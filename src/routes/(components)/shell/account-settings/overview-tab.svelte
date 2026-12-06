@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { useModalFooter } from "#lib/components/dynamic-modal.svelte";
   import * as Field from "#lib/components/ui/field/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
@@ -44,18 +45,20 @@
 
 <form
   id="account-overview-form"
-  {...updateUser.enhance(async ({ submit }) => {
-    if (busy) return;
-    busy = true;
-    await notifyResult({
-      loading: "Updating profile...",
-      success: "Profile updated successfully",
-      failure: "Failed to update profile. Please try again.",
-      run: submit,
-      issues: () => updateUser.fields.allIssues(),
-    });
-    busy = false;
-  })}
+  {...updateUser.enhance(
+    releaseFocusDuringSubmit(async ({ submit }) => {
+      if (busy) return;
+      busy = true;
+      await notifyResult({
+        loading: "Updating profile...",
+        success: "Profile updated successfully",
+        failure: "Failed to update profile. Please try again.",
+        run: submit,
+        issues: () => updateUser.fields.allIssues(),
+      });
+      busy = false;
+    })
+  )}
   class="space-y-6"
 >
   <div class="space-y-4">

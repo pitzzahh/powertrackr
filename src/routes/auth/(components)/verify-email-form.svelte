@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+  import { releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import {
     FieldGroup,
     Field,
@@ -72,25 +73,27 @@
 </script>
 
 <form
-  {...verifyEmail.enhance(async ({ submit }) => {
-    status = "processing";
-    const toastId = showLoading("Verifying your email...");
-    try {
-      await submit();
-      const issues = verifyEmail.fields.allIssues?.() || [];
-      if (issues.length > 0) {
-        showWarning(issues.map((i) => i.message).join(", "));
-      } else {
-        showSuccess("Email verified successfully");
+  {...verifyEmail.enhance(
+    releaseFocusDuringSubmit(async ({ submit }) => {
+      status = "processing";
+      const toastId = showLoading("Verifying your email...");
+      try {
+        await submit();
+        const issues = verifyEmail.fields.allIssues?.() || [];
+        if (issues.length > 0) {
+          showWarning(issues.map((i) => i.message).join(", "));
+        } else {
+          showSuccess("Email verified successfully");
+        }
+      } catch (e) {
+        const message = isHttpError(e) ? e.body.message : String(e);
+        showError(message || "Failed to verify email. Please try again.");
+      } finally {
+        toast.dismiss(toastId);
+        status = "idle";
       }
-    } catch (e) {
-      const message = isHttpError(e) ? e.body.message : String(e);
-      showError(message || "Failed to verify email. Please try again.");
-    } finally {
-      toast.dismiss(toastId);
-      status = "idle";
-    }
-  })}
+    })
+  )}
   class={cn("flex flex-col gap-6", className)}
   bind:this={ref}
   {...restProps}
@@ -187,17 +190,19 @@
 
 <div class="mt-4 flex justify-center">
   <form
-    {...signout.enhance(async ({ submit }) => {
-      const toastId = showLoading("Logging out...");
-      try {
-        await submit();
-        showSuccess("Logged out successfully");
-      } catch (e) {
-        showError("Failed to logout. Please try again.");
-      } finally {
-        toast.dismiss(toastId);
-      }
-    })}
+    {...signout.enhance(
+      releaseFocusDuringSubmit(async ({ submit }) => {
+        const toastId = showLoading("Logging out...");
+        try {
+          await submit();
+          showSuccess("Logged out successfully");
+        } catch (e) {
+          showError("Failed to logout. Please try again.");
+        } finally {
+          toast.dismiss(toastId);
+        }
+      })
+    )}
     class="flex"
   >
     <Button

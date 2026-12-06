@@ -39,7 +39,7 @@
   import { Loader, Trash2 } from "#lib/assets/icons.js";
   import { WarningBanner, LoadingDots } from "#lib/components/snippets.svelte";
   import { showInspectorWarning } from "#lib/components/toast/index.js";
-  import { fieldInputProps } from "#lib/utils/field.js";
+  import { fieldInputProps, releaseFocusDuringSubmit } from "#lib/utils/field.js";
   import { fly } from "svelte/transition";
   import { cubicOut } from "svelte/easing";
   import { deleteUser } from "#lib/api/user.remote.js";
@@ -61,24 +61,26 @@
 
 <form
   id="account-delete-form"
-  {...deleteUser.enhance(async ({ submit }) => {
-    if (!allConfirmed) {
-      showInspectorWarning();
-      return;
-    }
-    if (busy) return;
-    busy = true;
-    const deleted = await notifyResult({
-      loading: "Deleting account...",
-      success: "Account deleted successfully",
-      successDetail: "Redirecting to login...",
-      failure: "Failed to delete account. Please try again.",
-      run: submit,
-      issues: () => deleteUser.fields.allIssues(),
-    });
-    busy = false;
-    if (deleted) ondeleted();
-  })}
+  {...deleteUser.enhance(
+    releaseFocusDuringSubmit(async ({ submit }) => {
+      if (!allConfirmed) {
+        showInspectorWarning();
+        return;
+      }
+      if (busy) return;
+      busy = true;
+      const deleted = await notifyResult({
+        loading: "Deleting account...",
+        success: "Account deleted successfully",
+        successDetail: "Redirecting to login...",
+        failure: "Failed to delete account. Please try again.",
+        run: submit,
+        issues: () => deleteUser.fields.allIssues(),
+      });
+      busy = false;
+      if (deleted) ondeleted();
+    })
+  )}
   onreset={() => {
     deleteUser.fields.confirmEmail.set("");
     resetChecks();
