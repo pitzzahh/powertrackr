@@ -1,6 +1,7 @@
 import type { Infer } from "#lib/validators/shared.js";
 import type { BillingInfo, TenantReading } from "#lib/types/billing-info.js";
 import type { User } from "#lib/types/user.js";
+import type { TenantPaymentEntry } from "#lib/types/payment.js";
 import type {
   READING_SUBMISSION_INSERT_SCHEMA,
   READING_SUBMISSION_SELECT_SCHEMA,
@@ -53,6 +54,8 @@ export type PendingReview = Pick<
  * submitted and payment materialized). */
 export type ComputedBilling = Pick<BillingInfo, "date" | "dueDate" | "payPerkWh"> & {
   billingInfoId: BillingInfo["id"];
+  /** Opens the printable statement for this period. */
+  tenantReadingId: TenantReading["id"];
   /** This tenant's payment status for the period (not the owner's bill status). */
   status: TenantReading["status"];
   reading: NonNullable<TenantReading["reading"]>;
@@ -61,4 +64,19 @@ export type ComputedBilling = Pick<BillingInfo, "date" | "dueDate" | "payPerkWh"
   /** Recorded payments against `amount`, and what is left. */
   paid: number;
   remaining: number;
+};
+
+/** Printable per-tenant statement for one billing period. */
+export type TenantStatement = Pick<BillingInfo, "dueDate" | "payPerkWh"> & {
+  id: TenantReading["id"];
+  tenantName: User["name"];
+  billingDate: BillingInfo["date"];
+  previousReading: TenantReading["reading"];
+  reading: number;
+  usageKwh: number;
+  amount: number;
+  payments: TenantPaymentEntry[];
+  paid: number;
+  remaining: number;
+  status: TenantReading["status"];
 };

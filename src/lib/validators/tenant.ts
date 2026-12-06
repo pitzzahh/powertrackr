@@ -38,3 +38,6 @@ export const REJECT_SUBMISSION_SCHEMA = v.object({
     v.maxLength(500, "must be 500 characters or fewer")
   ),
 });
+
+// A tenant's statement for one billing period, by tenant reading id.
+export const STATEMENT_SCHEMA = v.object({ id: ID_FIELD });

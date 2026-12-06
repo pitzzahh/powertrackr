@@ -7,6 +7,7 @@
   import type { ExtendedBillingInfoTableView } from "#lib/types/billing-info.js";
   import type { TenantReadingDTO } from "#lib/types/billing-info.js";
   import TenantPayments from "./tenant-payments.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
 
   interface Props {
     open: boolean;
@@ -19,7 +20,14 @@
 
 {#snippet paymentCard(subMeter: TenantReadingDTO, index: number)}
   <div class="space-y-2">
-    <h3 class="text-md mb-2 font-semibold">Sub Meter [{subMeter.tenantName}]</h3>
+    <div class="mb-2 flex items-center justify-between gap-2">
+      <h3 class="text-md font-semibold">Sub Meter [{subMeter.tenantName}]</h3>
+      {#if subMeter.payment}
+        <Button variant="outline" size="xs" href="/tenant/statement/{subMeter.id}">
+          Statement
+        </Button>
+      {/if}
+    </div>
     <div class="max-w-full overflow-x-auto rounded-md border bg-background">
       <Table class="min-w-0 table-fixed">
         <TableBody>

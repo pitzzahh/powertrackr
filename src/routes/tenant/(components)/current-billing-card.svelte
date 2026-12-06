@@ -9,6 +9,7 @@
   import { InvoiceIcon } from "#lib/assets/icons.js";
   import { formatDate, formatEnergy, formatNumber } from "#lib/utils/format.js";
   import StatRow from "./stat-row.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
   import { describeDue, isOverdue } from "#lib/utils/due.js";
 
   let { billing }: CurrentBillingCardProps = $props();
@@ -46,5 +47,8 @@
         {dueHint}
       </p>
     {/if}
+    <Button variant="outline" size="sm" href="/tenant/statement/{billing.tenantReadingId}">
+      View printable statement
+    </Button>
   </Card.Content>
 </Card.Root>

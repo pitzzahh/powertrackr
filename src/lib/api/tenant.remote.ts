@@ -24,6 +24,7 @@ import {
   getPendingReviewsLogic,
   rejectSubmissionLogic,
 } from "#lib/server/crud/reading-review-logic.js";
+import { getStatementLogic } from "#lib/server/crud/statement-logic.js";
 import { error, invalid } from "@sveltejs/kit";
 import {
   CREATE_TENANT_SCHEMA,
@@ -33,6 +34,7 @@ import {
   UPDATE_SUBMISSION_SCHEMA,
   APPROVE_SUBMISSION_SCHEMA,
   REJECT_SUBMISSION_SCHEMA,
+  STATEMENT_SCHEMA,
 } from "#lib/validators/tenant.js";
 import type {
   ComputedBilling,
@@ -40,6 +42,7 @@ import type {
   PendingBilling,
   PendingReview,
   ReadingSubmission,
+  TenantStatement,
   TenantWithMeters,
 } from "#lib/types/tenant.js";
 import type { NewUser } from "#lib/types/user.js";
@@ -348,6 +351,7 @@ export const getCurrentBilling = query(EMPTY_SCHEMA, async (): Promise<ComputedB
   const { paid, remaining } = settle(row.amount, payments);
   return {
     billingInfoId: row.billingInfoId,
+    tenantReadingId: row.id,
     date: row.date,
     dueDate: row.dueDate,
     status: row.status,
@@ -486,4 +490,10 @@ export const rejectSubmission = command(REJECT_SUBMISSION_SCHEMA, async ({ id, r
   void getPendingReviews({}).refresh();
   void getTenants({}).refresh();
   return rejected;
+});
+
+// A tenant's statement for one period: the billing's owner or that tenant only.
+export const getStatement = query(STATEMENT_SCHEMA, async ({ id }): Promise<TenantStatement> => {
+  const { session } = requireAuth();
+  return getStatementLogic(session.userId, id);
 });
