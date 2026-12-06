@@ -3,6 +3,10 @@ compatibility_date = "2026-06-16"
 compatibility_flags = ["nodejs_als", "nodejs_compat"]
 keep_vars=true
 
+# Deploys apply this file over dashboard settings: without it, every deploy turned cache off again.
+[cache]
+enabled = true
+
 [[d1_databases]]
 binding = "DB"
 database_name = "powertrackr-db"
