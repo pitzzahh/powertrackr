@@ -6,13 +6,6 @@
   export type VerifyEmailFormProps = WithElementRef<HTMLFormAttributes> & {
     code: string;
   };
-
-  type VerifyEmailFormState = {
-    status: AsyncState;
-    countdown: number;
-    cooldownTime: number | undefined;
-    timer: ReturnType<typeof setInterval> | undefined;
-  };
 </script>
 
 <script lang="ts">
@@ -41,6 +34,7 @@
   } from "#lib/components/toast/index.js";
   import { RESEND_COOLDOWN_SECONDS } from "$app/env/public";
   import { watch } from "runed";
+  import { onMount } from "svelte";
   let {
     code,
     ref = $bindable(null),
@@ -48,53 +42,30 @@
     ...restProps
   }: VerifyEmailFormProps = $props();
 
-  let { status, countdown, cooldownTime, timer }: VerifyEmailFormState = $state({
-    status: "idle",
-    countdown: 0,
-    cooldownTime: undefined,
-    timer: undefined,
-  });
+  let status = $state<AsyncState>("idle");
+  let cooldownUntil = $state<number>();
+  let now = $state(Date.now());
+  const countdown = $derived(
+    cooldownUntil ? Math.max(0, Math.ceil((cooldownUntil - now) / 1000)) : 0
+  );
 
   const id = $props.id();
   const resendCooldownSeconds = Number(RESEND_COOLDOWN_SECONDS ?? 60);
 
-  $effect(() => {
-    const cookies = document.cookie.split(";").map((c) => c.trim());
-    const cooldownCookie = cookies.find((c) => c.startsWith("resend_cooldown="));
-    if (cooldownCookie) {
-      const value = cooldownCookie.split("=")[1];
-      cooldownTime = parseInt(value);
-      const now = Date.now();
-      countdown = Math.max(0, Math.ceil((cooldownTime - now) / 1000));
-      if (countdown > 0) {
-        timer = setInterval(() => {
-          if (cooldownTime) {
-            const now = Date.now();
-            countdown = Math.max(0, Math.ceil((cooldownTime - now) / 1000));
-            if (countdown <= 0) {
-              clearInterval(timer);
-              timer = undefined;
-              cooldownTime = undefined;
-              document.cookie = "resend_cooldown=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-            }
-          }
-        }, 1000);
-      }
-    }
-    return () => {
-      clearInterval(timer);
-      status = "idle";
-    };
+  onMount(() => {
+    // restore a cooldown started before a reload; the cookie expires on its own via max-age
+    const saved = Number(document.cookie.match(/(?:^|;\s*)resend_cooldown=(\d+)/)?.[1]);
+    if (saved > Date.now()) cooldownUntil = saved;
+    const timer = setInterval(() => (now = Date.now()), 1000);
+    return () => clearInterval(timer);
   });
 
   watch(
     () => code,
     () => {
-      console.log({ code, field: verifyEmail.fields.code.value() });
       if (code && code.length > 0 && status !== "processing") {
-        const toastId = showLoading("Verifying your email...");
+        // the enhance handler below shows its own loading toast
         (ref as HTMLFormElement)?.requestSubmit();
-        toast.dismiss(toastId);
       }
     }
   );
@@ -114,7 +85,6 @@
       }
     } catch (e) {
       const message = isHttpError(e) ? e.body.message : String(e);
-      console.log({ e });
       showError(message || "Failed to verify email. Please try again.");
     } finally {
       toast.dismiss(toastId);
@@ -186,22 +156,9 @@
               showError("Failed to resend code. Please try again.");
             }
             if (res?.success && res.sent) {
-              cooldownTime = Date.now() + resendCooldownSeconds * 1000;
-              document.cookie = `resend_cooldown=${cooldownTime}; path=/; max-age=${resendCooldownSeconds};`;
-              countdown = resendCooldownSeconds;
-              timer = setInterval(() => {
-                if (cooldownTime) {
-                  const now = Date.now();
-                  countdown = Math.max(0, Math.ceil((cooldownTime - now) / 1000));
-                  if (countdown <= 0) {
-                    clearInterval(timer);
-                    timer = undefined;
-                    cooldownTime = undefined;
-                    document.cookie =
-                      "resend_cooldown=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-                  }
-                }
-              }, 1000);
+              now = Date.now();
+              cooldownUntil = now + resendCooldownSeconds * 1000;
+              document.cookie = `resend_cooldown=${cooldownUntil}; path=/; max-age=${resendCooldownSeconds};`;
             }
           } catch (e) {
             const message = isHttpError(e) ? e.body.message : String(e);

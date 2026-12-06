@@ -51,6 +51,8 @@ class ConsumptionState {
   extendedBillingInfos = $state<ExtendedBillingInfo[]>([]);
   status = $state<AsyncState>("idle");
   summary = $state<ConsumptionSummary | null>(null);
+  // same query instance as the billing store, so both pages share one cached fetch
+  query = $derived(getExtendedBillingInfos({}));
 
   setStatus(status: AsyncState) {
     this.status = status;
@@ -63,7 +65,7 @@ class ConsumptionState {
 
   async fetchData() {
     try {
-      const { value } = await getExtendedBillingInfos({});
+      const { value } = await this.query;
       this.extendedBillingInfos = value as ExtendedBillingInfo[];
       this.summary = computeConsumptionSummary(this.extendedBillingInfos);
       this.status = "success";

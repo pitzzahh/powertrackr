@@ -11,20 +11,16 @@
   import type { SvelteTable as Table } from "#lib/components/ui/data-table/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
-  import { untrack } from "svelte";
+  import { onMount } from "svelte";
 
-  let { table, default_hidden_columns = $bindable([]) }: DataTableViewOptionsProps<TData> =
+  let { table, default_hidden_columns = [] }: DataTableViewOptionsProps<TData> =
     $props();
 
-  $effect(() => {
-    if (!default_hidden_columns) return;
-    untrack(() => {
-      table.getAllColumns().forEach((col) => {
-        if (default_hidden_columns.includes(col.id as keyof TData)) {
-          col.toggleVisibility(false);
-        }
-      });
-    });
+  // defaults apply once; after that the user owns column visibility
+  onMount(() => {
+    for (const col of table.getAllColumns()) {
+      if (default_hidden_columns.includes(col.id as keyof TData)) col.toggleVisibility(false);
+    }
   });
 </script>
 

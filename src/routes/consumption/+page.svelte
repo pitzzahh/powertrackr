@@ -15,7 +15,8 @@
       console.warn("No user available to fetch consumption data");
       return;
     }
-    consumptionStore.setStatus("loading_data");
+    // only show skeleton on first load; afterwards refetch silently over the cached data
+    if (consumptionStore.status === "idle") consumptionStore.setStatus("loading_data");
     consumptionStore.fetchData();
   });
 </script>

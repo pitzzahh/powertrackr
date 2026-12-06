@@ -36,7 +36,8 @@
 
   onMount(() => {
     if (!data.user) return;
-    billingStore.setStatus("loading_data");
+    // only show skeleton on first load; afterwards refetch silently over the cached data
+    if (billingStore.status === "idle") billingStore.setStatus("loading_data");
     billingStore.fetchData();
   });
 </script>
