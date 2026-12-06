@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { isRedirect, isValidationError, isHttpError } from "@sveltejs/kit";
-import { encodeBase32UpperCaseNoPadding } from "@oslojs/encoding";
+import { encodeBase32UpperCaseNoPadding, encodeBase64url } from "@oslojs/encoding";
 import { TOTP, Secret } from "otpauth";
 import { eq } from "drizzle-orm";
 
@@ -20,9 +20,15 @@ vi.mock("cloudflare:workers", () => ({
   },
 }));
 
-import { verify2FA, resetPassword, checkpoint2FA, changePassword } from "#lib/api/auth.remote.js";
+import {
+  verify2FA,
+  resetPassword,
+  checkpoint2FA,
+  changePassword,
+  recover2FA,
+} from "#lib/api/auth.remote.js";
 import { updateUser, deleteUser } from "#lib/api/user.remote.js";
-import { hashPassword } from "#lib/server/encryption.js";
+import { hashPassword, encryptString } from "#lib/server/encryption.js";
 import { createBillingInfoLogic } from "#lib/server/crud/billing-logic.js";
 import { addUser } from "#lib/server/crud/user-crud.js";
 import { addSession } from "#lib/server/crud/session-crud.js";
@@ -240,5 +246,30 @@ describe("deleteUser", () => {
     ).rejects.toSatisfy((e) => isValidationError(e));
     const rows = await db().select().from(userTable).where(eq(userTable.id, tenant.id));
     expect(rows).toHaveLength(1);
+  });
+});
+
+describe("recover2FA", () => {
+  it("signs out every other device once a recovery code is used", async () => {
+    const { user: u, session: s } = await seedSignedIn({
+      registeredTwoFactor: true,
+      twoFactorVerified: false,
+    });
+    const code = "ABCDEFGH12345678";
+    await db()
+      .update(userTable)
+      .set({ recoveryCode: encodeBase64url(encryptString(code)) })
+      .where(eq(userTable.id, u.id));
+    await addSession([createSession({ userId: u.id }), createSession({ userId: u.id })]);
+
+    await expect(
+      (recover2FA as unknown as Handler)({ recoveryCode: code }, issues)
+    ).rejects.toSatisfy((e) => isRedirect(e));
+
+    const left = await db()
+      .select({ id: sessionTable.id })
+      .from(sessionTable)
+      .where(eq(sessionTable.userId, u.id));
+    expect(left).toEqual([{ id: s.id }]);
   });
 });

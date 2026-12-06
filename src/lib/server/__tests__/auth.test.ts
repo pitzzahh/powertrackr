@@ -152,6 +152,35 @@ describe("auth module", () => {
     expect(rows.length).toBe(0);
   });
 
+  it("validateSessionToken records last seen at most once an hour", async () => {
+    const userId = "u-last-seen";
+    await db().insert(user).values({
+      id: userId,
+      name: "C",
+      email: "cc",
+      emailVerified: true,
+      registeredTwoFactor: false,
+      githubId: null,
+    });
+    const token = "token-last-seen";
+    const sess = await createSession(token, userId, { twoFactorVerified: false } as any);
+    expect(sess.createdAt).toBeInstanceOf(Date);
+
+    const first = await validateSessionToken(token);
+    const seen = first.session?.lastSeenAt?.getTime();
+    expect(seen).toBeTypeOf("number");
+
+    // a recent last-seen is left alone
+    const again = await validateSessionToken(token);
+    expect(again.session?.lastSeenAt?.getTime()).toBe(seen);
+
+    // an hour-old last-seen is moved forward
+    const stale = new Date(Date.now() - 1000 * 60 * 61);
+    await db().update(session).set({ lastSeenAt: stale }).where(eq(session.id, sess.id));
+    const later = await validateSessionToken(token);
+    expect(later.session?.lastSeenAt?.getTime()).toBeGreaterThan(stale.getTime());
+  });
+
   it("validateSessionToken renews sessions close to expiry", async () => {
     const userId = "u2";
     await db()

@@ -16,6 +16,9 @@ export const session = sqliteTable(
       .integer("two_factor_verified", { mode: "boolean" })
       .notNull()
       .default(false),
+    // Nullable: sessions created before these columns existed have no value.
+    createdAt: t.integer("created_at", { mode: "timestamp_ms" }).$defaultFn(() => new Date()),
+    lastSeenAt: t.integer("last_seen_at", { mode: "timestamp_ms" }),
   }),
   (table) => [
     index("session_user_id_idx").on(table.userId),

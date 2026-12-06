@@ -8,7 +8,7 @@ import { error, redirect, type RequestEvent } from "@sveltejs/kit";
 import type { Session } from "#lib/types/session.js";
 import type { SessionFlags } from "#lib/types/session.js";
 import { omit } from "#lib/utils/mapper.js";
-import { addSession, deleteSessionBy, updateSessionBy } from "./crud/session-crud";
+import { addSession, deleteSessionBy } from "./crud/session-crud";
 import { dev } from "$app/env";
 
 export function requireAuth() {
@@ -31,7 +31,8 @@ export function requireAuth() {
   };
 }
 
-const DAY_IN_MS = 1000 * 60 * 60 * 24;
+const HOUR_IN_MS = 1000 * 60 * 60;
+const DAY_IN_MS = HOUR_IN_MS * 24;
 
 export const sessionCookieName = "auth-session";
 
@@ -80,20 +81,26 @@ export async function validateSessionToken(token: string) {
   }
   const { session: sessionResult, user: userResult } = result;
 
-  let expiresAtMs = sessionResult.expiresAt.getTime();
+  const now = Date.now();
 
   // delete expired sessions
-  if (Date.now() >= expiresAtMs) {
+  if (now >= sessionResult.expiresAt.getTime()) {
     await invalidateSession(sessionId);
     return { session: null, user: null };
   }
 
+  const patch: { expiresAt?: Date; lastSeenAt?: Date } = {};
   // renew session if it's within 15 days of expiry
-  if (Date.now() >= expiresAtMs - DAY_IN_MS * 15) {
-    const newExpires = new Date(Date.now() + DAY_IN_MS * 30);
-    await updateSessionBy({ query: { id: sessionResult.id } }, { expiresAt: newExpires });
-    // reflect the updated expiresAt as a Date in the returned session object
-    sessionResult.expiresAt = newExpires;
+  if (now >= sessionResult.expiresAt.getTime() - DAY_IN_MS * 15) {
+    patch.expiresAt = new Date(now + DAY_IN_MS * 30);
+  }
+  // last seen is kept to the hour, so most requests stay a single read
+  if (!sessionResult.lastSeenAt || now - sessionResult.lastSeenAt.getTime() >= HOUR_IN_MS) {
+    patch.lastSeenAt = new Date(now);
+  }
+  if (patch.expiresAt || patch.lastSeenAt) {
+    await db().update(session).set(patch).where(eq(session.id, sessionResult.id));
+    Object.assign(sessionResult, patch);
   }
 
   return {
