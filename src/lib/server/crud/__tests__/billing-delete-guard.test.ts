@@ -19,7 +19,7 @@ async function seedChain() {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, reading, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id, reading }],
       },
       owner.id
     );

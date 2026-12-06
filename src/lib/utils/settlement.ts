@@ -17,16 +17,9 @@ export function settle(charged: number, payments: readonly { amount: number }[])
   return { charged: round2(charged), paid, remaining, status };
 }
 
-/**
- * What a tenant still owes for one period. A row the owner marked "paid" by
- * hand (older records, imports) owes nothing even without payment records.
- */
-export function outstandingFor(row: {
-  charged: number | null | undefined;
-  paid: number;
-  status: string;
-}): number {
-  if (row.charged == null || row.status === "paid") return 0;
+/** What a tenant still owes for one period (nothing until it has a charge). */
+export function outstandingFor(row: { charged: number | null | undefined; paid: number }): number {
+  if (row.charged == null) return 0;
   return Math.max(0, round2(row.charged - row.paid));
 }
 

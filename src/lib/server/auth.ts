@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, lte } from "drizzle-orm";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { encodeHexLowerCase } from "@oslojs/encoding";
 import { user, session } from "#lib/server/db/schema/index.js";
@@ -41,8 +41,13 @@ export async function createSession(
   userId: string,
   flags: SessionFlags
 ): Promise<Session> {
+  // Sessions that expired unused are never presented again: drop this user's on sign-in.
+  await db()
+    .delete(session)
+    .where(and(eq(session.userId, userId), lte(session.expiresAt, new Date())));
+
   const {
-    value: [session],
+    value: [created],
   } = await addSession([
     {
       id: encodeHexLowerCase(sha256(new TextEncoder().encode(token))),
@@ -52,7 +57,7 @@ export async function createSession(
     },
   ]);
 
-  return session;
+  return created;
 }
 
 export async function validateSessionToken(token: string) {

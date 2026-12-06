@@ -27,18 +27,18 @@ describe("settle", () => {
 });
 
 describe("outstandingFor / totalOutstanding", () => {
-  it("owes charge minus paid, nothing once marked paid or when not yet charged", () => {
-    expect(outstandingFor({ charged: 100, paid: 30, status: "partial" })).toBe(70);
-    expect(outstandingFor({ charged: 100, paid: 0, status: "paid" })).toBe(0);
-    expect(outstandingFor({ charged: null, paid: 0, status: "pending" })).toBe(0);
+  it("owes charge minus paid, never below zero, nothing when not yet charged", () => {
+    expect(outstandingFor({ charged: 100, paid: 30 })).toBe(70);
+    expect(outstandingFor({ charged: 100, paid: 120 })).toBe(0);
+    expect(outstandingFor({ charged: null, paid: 0 })).toBe(0);
   });
 
   it("sums the periods into a running balance", () => {
     expect(
       totalOutstanding([
-        { charged: 100, paid: 30, status: "partial" },
-        { charged: 50.25, paid: 0, status: "pending" },
-        { charged: 80, paid: 80, status: "paid" },
+        { charged: 100, paid: 30 },
+        { charged: 50.25, paid: 0 },
+        { charged: 80, paid: 80 },
       ])
     ).toBe(120.25);
   });

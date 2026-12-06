@@ -34,8 +34,7 @@
   const settlement = $derived(
     subMeter.payment ? settle(subMeter.payment.amount, subMeter.payments ?? []) : null
   );
-  // A row marked paid by hand owes nothing even without payment records.
-  const remaining = $derived(subMeter.status === "paid" ? 0 : (settlement?.remaining ?? 0));
+  const remaining = $derived(settlement?.remaining ?? 0);
 
   async function record(event: SubmitEvent) {
     event.preventDefault();

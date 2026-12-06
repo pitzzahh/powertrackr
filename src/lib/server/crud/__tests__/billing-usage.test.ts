@@ -82,7 +82,7 @@ describe("getLastTenantReading", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, reading: 100, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id, reading: 100 }],
       },
       owner.id
     );
@@ -93,7 +93,7 @@ describe("getLastTenantReading", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, reading: 150, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id, reading: 150 }],
       },
       owner.id
     );
@@ -104,7 +104,7 @@ describe("getLastTenantReading", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: otherTenant.id, reading: 200, status: "pending" }],
+        subMeters: [{ tenantUserId: otherTenant.id, reading: 200 }],
       },
       owner.id
     );
@@ -129,7 +129,7 @@ describe("getLastTenantReading", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, reading: 100, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id, reading: 100 }],
       },
       owner.id
     );
@@ -140,7 +140,7 @@ describe("getLastTenantReading", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id }],
       },
       owner.id
     );

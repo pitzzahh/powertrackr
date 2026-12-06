@@ -360,8 +360,7 @@ export const getCurrentBilling = query(EMPTY_SCHEMA, async (): Promise<ComputedB
     payPerkWh: row.payPerkWh,
     amount: row.amount,
     paid,
-    // A row marked paid by hand owes nothing even without payment records.
-    remaining: row.status === "paid" ? 0 : remaining,
+    remaining,
   };
 });
 

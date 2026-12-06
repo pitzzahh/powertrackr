@@ -6,6 +6,7 @@ import {
   POSITIVE_NUMBER_FIELD,
   READING_FIELD,
   STATUS_WITH_DEFAULT_FIELD,
+  TENANT_PAYMENT_AMOUNT_FIELD,
   isDueOnOrAfterBillDate,
   DUE_BEFORE_BILL_DATE_MESSAGE,
 } from "./shared.js";
@@ -19,9 +20,14 @@ export const IMPORT_SUB_METER_SCHEMA = v.object({
     v.string(),
     v.check((val) => !!val, "is required")
   ),
+  // Older exports: "paid" without `payments` settles the charge in full.
   status: STATUS_WITH_DEFAULT_FIELD,
   // Absent = pending sub-meter; the billing imports as pending.
   reading: v.optional(READING_FIELD),
+  // Money the tenant paid against this period's charge.
+  payments: v.optional(
+    v.array(v.object({ amount: TENANT_PAYMENT_AMOUNT_FIELD, date: DATE_STRING_FIELD }))
+  ),
 });
 
 export const IMPORT_BILL_FORM_SCHEMA = v.pipe(

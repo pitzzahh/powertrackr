@@ -18,6 +18,13 @@ export type BillingSubMeterForm = Infer<typeof UPDATE_SUB_METER_SCHEMA>;
 
 export type BillingCreateForm = Infer<typeof BILL_FORM_SCHEMA>;
 
+/** Money already received per tenant when a billing is created from an import, by tenant id. */
+export type CreateSettlement = {
+  payments?: Map<string, { amount: number; date: Date }[]>;
+  /** Older exports carried only a "paid" status: settle those charges in full. */
+  paidInFull?: Set<string>;
+};
+
 export type BillingUpdateForm = Infer<typeof UPDATE_BILLING_INFO_SCHEMA>;
 
 // A tenant reading as returned with its billing: joined tenant name, typed
@@ -102,5 +109,4 @@ export type BillingInfoLike = {
 /** Row key `id`: for `isNew` rows it is client-only and never sent as a tenant_reading id. */
 export type SubMeterForm = Pick<TenantReading, "id" | "tenantUserId" | "reading"> & {
   isNew?: boolean;
-  status?: Status;
 };

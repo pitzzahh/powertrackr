@@ -26,7 +26,7 @@ async function seed() {
         totalkWh: 200,
         balance: 2000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, reading, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id, reading }],
       },
       owner.id
     );

@@ -12,9 +12,9 @@ import {
 
 // A sub-meter entry in a billing form. Sub-meters ARE tenants: the entry
 // references the tenant user id directly (the tenant's name is its label).
+// No status: a tenant's status follows the payments recorded against the charge.
 export const SUB_METER_SCHEMA = v.object({
   tenantUserId: ID_FIELD,
-  status: STATUS_WITH_DEFAULT_FIELD,
   // Absent = the tenant has not submitted yet (pending billing). Forms cannot
   // transmit null, so pending entries simply omit the field.
   reading: v.optional(READING_FIELD),

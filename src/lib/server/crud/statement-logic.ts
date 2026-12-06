@@ -22,7 +22,6 @@ export async function getStatementLogic(viewerId: string, id: string): Promise<T
       payPerkWh: billingInfo.payPerkWh,
       reading: tenantReading.reading,
       usageKwh: tenantReading.subkWh,
-      status: tenantReading.status,
       amount: payment.amount,
     })
     .from(tenantReading)
@@ -41,8 +40,6 @@ export async function getStatementLogic(viewerId: string, id: string): Promise<T
     orderBy: { date: "asc" },
   });
   const settled = settle(row.amount, payments);
-  // A row marked paid by hand owes nothing even without payment records.
-  const manualPaid = row.status === "paid";
 
   return {
     id: row.id,
@@ -56,7 +53,7 @@ export async function getStatementLogic(viewerId: string, id: string): Promise<T
     amount: settled.charged,
     payments,
     paid: settled.paid,
-    remaining: manualPaid ? 0 : settled.remaining,
-    status: manualPaid ? "paid" : settled.status,
+    remaining: settled.remaining,
+    status: settled.status,
   };
 }

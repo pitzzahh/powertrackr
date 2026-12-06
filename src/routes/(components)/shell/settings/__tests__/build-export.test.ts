@@ -49,6 +49,18 @@ describe("buildExport", () => {
     expect(item?.subMeters).toEqual([{ label: "Unit A", reading: 1520, status: "paid" }]);
   });
 
+  it("carries tenant payments so paid and remaining re-import exactly", () => {
+    const sub = {
+      ...bill.subMeters[0],
+      status: "partial" as const,
+      payments: [{ id: "tp-1", amount: 40.5, date: new Date("2026-03-10T00:00:00.000Z") }],
+    };
+    const [item] = parseImportItems(buildExport([{ ...bill, subMeters: [sub] }]).payload.items);
+    expect(item?.subMeters[0]?.payments).toEqual([
+      { amount: 40.5, date: "2026-03-10T00:00:00.000Z" },
+    ]);
+  });
+
   it("omits the reading of a pending sub-meter so it re-imports as pending", () => {
     const pendingSub = {
       ...bill.subMeters[0],

@@ -3,7 +3,7 @@ import { isHttpError } from "@sveltejs/kit";
 import { db } from "#lib/server/db/index.js";
 import { createBillingInfoLogic } from "#lib/server/crud/billing-logic.js";
 import type { BillingInfo } from "#lib/types/billing-info.js";
-import type { BillingSubMeterForm } from "#lib/types/billing-info.js";
+import type { BillingSubMeterForm, CreateSettlement } from "#lib/types/billing-info.js";
 import type { ImportBillingItem } from "#lib/types/import.js";
 /**
  * Handler that imports an array of billing form items for a user.
@@ -36,17 +36,22 @@ export async function importBillingHandler(
 
   for (const item of sortedItems) {
     const subMeters: BillingSubMeterForm[] = [];
+    const settlement: Required<CreateSettlement> = { payments: new Map(), paidInFull: new Set() };
     for (const sub of item.subMeters ?? []) {
       const tenant = tenantByName.get(sub.label);
       if (!tenant) {
         skipped.push({ label: sub.label });
         continue;
       }
-      subMeters.push({
-        tenantUserId: tenant.id,
-        reading: sub.reading,
-        status: sub.status,
-      });
+      subMeters.push({ tenantUserId: tenant.id, reading: sub.reading });
+      if (sub.payments) {
+        settlement.payments.set(
+          tenant.id,
+          sub.payments.map((p) => ({ amount: p.amount, date: new Date(p.date) }))
+        );
+      } else if (sub.status === "paid") {
+        settlement.paidInFull.add(tenant.id);
+      }
     }
     // Each item is its own D1 batch (it needs the previous item's readings as
     // its baseline), so the import is not all-or-nothing: say what was saved.
@@ -61,7 +66,8 @@ export async function importBillingHandler(
             status: item.status,
             subMeters,
           },
-          userId
+          userId,
+          settlement
         )
       );
     } catch (err) {

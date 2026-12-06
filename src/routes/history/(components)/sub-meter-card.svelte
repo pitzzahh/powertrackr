@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { RemoteFormField } from "$app/server";
-  import type { Status, SubMeterForm } from "#lib/types/billing-info.js";
+  import type { SubMeterForm } from "#lib/types/billing-info.js";
   import type { TenantWithMeters } from "#lib/types/tenant.js";
 
   export type SubMeterCardProps = {
@@ -17,7 +17,6 @@
       id?: RemoteFormField<string>;
       tenantUserId: RemoteFormField<string>;
       reading: RemoteFormField<number>;
-      status: RemoteFormField<Status>;
     };
     onremove: () => void;
     onselecttenant: (tenantUserId: string) => void;
@@ -35,7 +34,6 @@
   import { Trash2 } from "#lib/assets/icons.js";
   import { fieldInputProps } from "#lib/utils/field.js";
   import { formatDate, formatEnergy } from "#lib/utils/format.js";
-  import BillingStatusSelect from "./billing-status-select.svelte";
 
   let {
     idPrefix,
@@ -148,15 +146,9 @@
         </div>
       {/if}
 
-      <Field.Field>
-        <Field.Label for="{id}-status">Status</Field.Label>
-        <BillingStatusSelect
-          id="{id}-status"
-          field={fields.status}
-          disabled={action === "add"}
-          display={action === "add" ? "Pending" : undefined}
-        />
-      </Field.Field>
+      <Field.Description>
+        Paid status follows the payments recorded in Sub Payments.
+      </Field.Description>
 
       {#if showConsumption}
         <Separator />

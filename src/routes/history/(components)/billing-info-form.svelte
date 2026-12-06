@@ -128,7 +128,6 @@
         id: s.id,
         tenantUserId: s.tenantUserId,
         reading: s.reading,
-        status: s.status,
       })),
     };
   });
@@ -168,7 +167,6 @@
       status: currentAction.fields.status.value(),
       subMeters: subMeters.map((s) => ({
         tenantUserId: s.tenantUserId,
-        status: s.status,
         ...(s.reading != null && { reading: Number(s.reading) }),
         // Only include `id` for update operations where an id is meaningful
         ...(action === "update" && !s.isNew && { id: s.id }),
@@ -213,7 +211,6 @@
         id: sub.id,
         tenantUserId: sub.tenantUserId,
         reading: sub.reading,
-        status: sub.status,
       })) ?? [];
     syncSubMeterFields();
 
@@ -231,10 +228,7 @@
     if (!value) return;
     // Clear readings — tenants will submit them for this billing period
     for (const s of subMeters) s.reading = null;
-    const typed = currentAction.fields.subMeters.value() ?? [];
-    currentAction.fields.subMeters.set(
-      toFieldEntries(subMeters).map((s, idx) => ({ ...s, status: typed[idx]?.status ?? s.status }))
-    );
+    syncSubMeterFields();
   }
 
   function addSubMeter() {
@@ -244,7 +238,6 @@
         isNew: true,
         tenantUserId: "",
         reading: pending ? null : 0,
-        status: undefined,
       })
     );
   }
@@ -299,7 +292,6 @@
               id: s.id,
               tenantUserId: t.tenantUserId ?? s.tenantUserId,
               reading: t.reading ?? s.reading,
-              status: t.status ?? s.status,
             }
           : s;
       })
@@ -463,7 +455,6 @@
               id: action === "update" ? updateBillingInfo.fields.subMeters[index].id : undefined,
               tenantUserId: row.tenantUserId,
               reading: row.reading,
-              status: row.status,
             }}
             onremove={() => removeSubMeter(index)}
             onselecttenant={(tenantUserId) => selectTenant(index, tenantUserId)}

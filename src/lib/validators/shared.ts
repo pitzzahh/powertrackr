@@ -63,6 +63,12 @@ export const POSITIVE_NUMBER_FIELD = v.pipe(
   v.minValue(1, "must be greater than 0")
 );
 
+// Money a tenant paid: cents are fine (unlike billing totals, which start at 1).
+export const TENANT_PAYMENT_AMOUNT_FIELD = v.pipe(
+  v.number("must be a number"),
+  v.gtValue(0, "must be greater than 0")
+);
+
 // A cumulative meter reading.
 export const READING_FIELD = v.pipe(
   v.number("must be a number"),

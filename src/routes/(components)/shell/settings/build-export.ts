@@ -39,6 +39,10 @@ export function buildExport(infos: ExtendedBillingInfo[]) {
         status: s.status ?? "pending",
         // A pending sub-meter has no reading; omit it so import keeps it pending.
         ...(s.reading != null && { reading: Number(s.reading) }),
+        // What the tenant paid; on import these rebuild paid/remaining exactly.
+        ...(s.payments?.length && {
+          payments: s.payments.map((p) => ({ amount: p.amount, date: iso(p.date) })),
+        }),
       })),
       ...(billPayments.length > 0 && { payments: billPayments }),
     });

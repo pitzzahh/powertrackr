@@ -2,8 +2,9 @@ import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import { isHttpError } from "@sveltejs/kit";
 import { db } from "#lib/server/db/index.js";
-import { tenantReading } from "#lib/server/db/schema/index.js";
-import { createBillingInfoLogic } from "../billing-logic";
+import { tenantPayment, tenantReading } from "#lib/server/db/schema/index.js";
+import { createBillingInfoLogic, updateBillingInfoLogic } from "../billing-logic";
+import type { BillingUpdateForm } from "#lib/types/billing-info.js";
 import {
   deleteTenantPaymentLogic,
   getOutstandingByTenant,
@@ -27,7 +28,7 @@ async function seedCharged() {
       totalkWh: 100,
       balance: 1000,
       status: "pending",
-      subMeters: [{ tenantUserId: tenant.id, reading: 100, status: "pending" }],
+      subMeters: [{ tenantUserId: tenant.id, reading: 100 }],
     },
     owner.id
   );
@@ -38,7 +39,7 @@ async function seedCharged() {
       totalkWh: 500,
       balance: 1000,
       status: "pending",
-      subMeters: [{ tenantUserId: tenant.id, reading: 150, status: "pending" }],
+      subMeters: [{ tenantUserId: tenant.id, reading: 150 }],
     },
     owner.id
   );
@@ -131,7 +132,7 @@ describe("recordTenantPaymentLogic", () => {
         totalkWh: 100,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id }],
       },
       owner.id
     );
@@ -188,15 +189,99 @@ describe("deleteTenantPaymentLogic", () => {
 });
 
 describe("getOutstandingByTenant", () => {
-  it("counts a row marked paid by hand as settled, and 0 for tenants with no charges", async () => {
+  it("is 0 once paid in full, and for tenants with no charges", async () => {
     const { owner, tenant, readingId } = await seedCharged();
     const {
       value: [idle],
     } = await addUser([createTenantUser(owner.id)]);
-    await db().update(tenantReading).set({ status: "paid" }).where(eq(tenantReading.id, readingId));
+    await recordTenantPaymentLogic(owner.id, {
+      tenantReadingId: readingId,
+      amount: 100,
+      date: "2026-09-05",
+    });
 
     const balances = await getOutstandingByTenant([tenant.id, idle.id]);
     expect(balances.get(tenant.id)).toBe(0);
     expect(balances.get(idle.id)).toBe(0);
+  });
+});
+
+describe("concurrent payments", () => {
+  it("never let the total exceed the charge", async () => {
+    const { owner, readingId } = await seedCharged();
+    const pay = () =>
+      recordTenantPaymentLogic(owner.id, {
+        tenantReadingId: readingId,
+        amount: 60,
+        date: "2026-02-10",
+      });
+
+    const results = await Promise.allSettled([pay(), pay()]);
+
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const left = await db()
+      .select()
+      .from(tenantPayment)
+      .where(eq(tenantPayment.tenantReadingId, readingId));
+    expect(left.map((p) => p.amount)).toEqual([60]);
+    const [row] = await db().select().from(tenantReading).where(eq(tenantReading.id, readingId));
+    expect(row.status).toBe("partial");
+  });
+});
+
+describe("editing a billing with payments", () => {
+  async function billingOf(readingId: string) {
+    const [row] = await db().select().from(tenantReading).where(eq(tenantReading.id, readingId));
+    return row;
+  }
+
+  it("re-derives the status when the charge changes", async () => {
+    const { owner, tenant, readingId } = await seedCharged();
+    await recordTenantPaymentLogic(owner.id, {
+      tenantReadingId: readingId,
+      amount: 100,
+      date: "2026-02-10",
+    });
+    const { billingInfoId } = await billingOf(readingId);
+
+    // 60 kWh instead of 50: the charge grows past what was paid.
+    await updateBillingInfoLogic(
+      {
+        id: billingInfoId,
+        date: "2026-02-01",
+        totalkWh: 500,
+        balance: 1000,
+        status: "pending",
+        subMeters: [{ id: readingId, tenantUserId: tenant.id, reading: 160 }],
+      } as BillingUpdateForm,
+      owner.id
+    );
+
+    expect((await billingOf(readingId)).status).toBe("partial");
+  });
+
+  it("refuses to lower a charge below what was already paid", async () => {
+    const { owner, tenant, readingId } = await seedCharged();
+    await recordTenantPaymentLogic(owner.id, {
+      tenantReadingId: readingId,
+      amount: 100,
+      date: "2026-02-10",
+    });
+    const { billingInfoId } = await billingOf(readingId);
+
+    await expect(
+      updateBillingInfoLogic(
+        {
+          id: billingInfoId,
+          date: "2026-02-01",
+          totalkWh: 500,
+          balance: 1000,
+          status: "pending",
+          subMeters: [{ id: readingId, tenantUserId: tenant.id, reading: 120 }],
+        } as BillingUpdateForm,
+        owner.id
+      )
+    ).rejects.toSatisfy((e) => isHttpError(e) && e.status === 400);
+    expect((await billingOf(readingId)).reading).toBe(150);
   });
 });

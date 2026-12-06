@@ -33,7 +33,7 @@ describe("pending billings", () => {
         totalkWh: 200,
         balance: 2000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id }],
       },
       owner.id
     );
@@ -65,10 +65,7 @@ describe("pending billings", () => {
           totalkWh: 200,
           balance: 2000,
           status: "pending",
-          subMeters: [
-            { tenantUserId: tenant.id, reading: 100, status: "pending" },
-            { tenantUserId: tenant2.id, status: "pending" },
-          ],
+          subMeters: [{ tenantUserId: tenant.id, reading: 100 }, { tenantUserId: tenant2.id }],
         },
         owner.id
       )
@@ -89,7 +86,7 @@ describe("pending billings", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, reading: 100, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id, reading: 100 }],
       },
       owner.id
     );
@@ -101,7 +98,7 @@ describe("pending billings", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id }],
       },
       owner.id
     );
@@ -143,7 +140,7 @@ describe("pending billings", () => {
         totalkWh: 200,
         balance: 2000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id }],
       },
       owner.id
     );
@@ -167,8 +164,8 @@ describe("pending billings", () => {
         balance: 1000,
         status: "pending",
         subMeters: [
-          { tenantUserId: tenant.id, reading: 100, status: "pending" },
-          { tenantUserId: tenant2.id, reading: 200, status: "pending" },
+          { tenantUserId: tenant.id, reading: 100 },
+          { tenantUserId: tenant2.id, reading: 200 },
         ],
       },
       owner.id
@@ -182,10 +179,7 @@ describe("pending billings", () => {
         totalkWh: 2000,
         balance: 2000,
         status: "pending",
-        subMeters: [
-          { tenantUserId: tenant.id, status: "pending" },
-          { tenantUserId: tenant2.id, status: "pending" },
-        ],
+        subMeters: [{ tenantUserId: tenant.id }, { tenantUserId: tenant2.id }],
       },
       owner.id
     );
@@ -242,7 +236,7 @@ describe("pending billings", () => {
         totalkWh: 1000,
         balance: 1000,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, reading: 100, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id, reading: 100 }],
       },
       owner.id
     );
@@ -254,7 +248,7 @@ describe("pending billings", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id }],
       },
       owner.id
     );
@@ -272,7 +266,7 @@ describe("pending billings", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "pending",
-        subMeters: [{ id: row.id, tenantUserId: tenant.id, reading: 300, status: "pending" }],
+        subMeters: [{ id: row.id, tenantUserId: tenant.id, reading: 300 }],
       },
       owner.id
     );
@@ -306,8 +300,8 @@ describe("pending billings", () => {
         balance: 1000,
         status: "pending",
         subMeters: [
-          { tenantUserId: tenant.id, reading: 100, status: "pending" },
-          { tenantUserId: tenant2.id, reading: 200, status: "pending" },
+          { tenantUserId: tenant.id, reading: 100 },
+          { tenantUserId: tenant2.id, reading: 200 },
         ],
       },
       owner.id
@@ -319,10 +313,7 @@ describe("pending billings", () => {
         totalkWh: 2000,
         balance: 2000,
         status: "pending",
-        subMeters: [
-          { tenantUserId: tenant.id, status: "pending" },
-          { tenantUserId: tenant2.id, status: "pending" },
-        ],
+        subMeters: [{ tenantUserId: tenant.id }, { tenantUserId: tenant2.id }],
       },
       owner.id
     );
@@ -361,7 +352,7 @@ describe("pending billings", () => {
         totalkWh: 1200,
         balance: 1200,
         status: "pending",
-        subMeters: [{ tenantUserId: tenant.id, status: "pending" }],
+        subMeters: [{ tenantUserId: tenant.id }],
       },
       owner.id
     );
