@@ -94,7 +94,8 @@ export async function getEmailVerificationRequestBy(
   const { options } = data;
   const conditions = generateQueryConditions<NewEmailVerificationRequest>(data);
   const queryOptions: EmailVerificationRequestQueryOptions = {
-    where: Object.keys(conditions).length > 0 ? conditions : undefined,
+    // rc.5+ throws on an undefined `where`, so leave the key out when there is nothing to filter
+    ...(Object.keys(conditions).length > 0 && { where: conditions }),
     ...(options && {
       with: options.with_user ? { user: true } : undefined,
       limit: options.limit,
