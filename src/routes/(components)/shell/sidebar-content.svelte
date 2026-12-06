@@ -67,7 +67,7 @@
 
 <nav
   class={[
-    "flex flex-col gap-4",
+    "flex flex-col gap-1",
     {
       "justify-center": collapsed,
       "items-center": collapsed,
@@ -106,7 +106,7 @@
   {/each}
 </nav>
 
-<div class="mt-auto flex flex-col gap-4">
+<div class="mt-auto flex flex-col gap-1">
   <Separator class="my-2" orientation="horizontal" />
 
   <SettingsDialog {collapsed} />
@@ -180,15 +180,15 @@
 
 <div class="flex justify-center">
   <Button
-    variant="outline"
+    variant="ghost"
     onclick={() => sidebar.toggleCollapse()}
     size={collapsed ? "icon" : "default"}
     aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
     title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
     class={cn([
-      "mt-4",
+      "mt-2 text-muted-foreground",
       {
-        "w-full": !collapsed,
+        "w-full justify-start": !collapsed,
       },
     ])}
   >
