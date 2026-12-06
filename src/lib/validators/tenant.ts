@@ -32,10 +32,10 @@ export const REJECT_SUBMISSION_SCHEMA = v.object({
   id: ID_FIELD,
   // Shown to the tenant, so they know what to fix before resubmitting.
   reason: v.pipe(
-    v.string(),
+    v.string("A reason is required."),
     v.trim(),
-    v.minLength(1, "is required"),
-    v.maxLength(500, "must be 500 characters or fewer")
+    v.nonEmpty("A reason is required."),
+    v.maxLength(500, "Reason must be 500 characters or fewer.")
   ),
 });
 
