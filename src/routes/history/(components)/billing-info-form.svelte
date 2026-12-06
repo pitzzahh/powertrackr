@@ -32,6 +32,7 @@
   type NormalizedBillingData = {
     id?: string;
     date?: string;
+    dueDate?: string;
     balance?: number;
     totalkWh?: number;
     status?: Status;
@@ -41,6 +42,7 @@
   type FormFieldsValue = {
     id?: string;
     date?: string;
+    dueDate?: string;
     balance?: number | string;
     totalkWh?: number | string;
     status?: Status;
@@ -100,6 +102,7 @@
   // readings for it before the owner finalizes.
   let pending = $state(false);
   let dateValue: CalendarDate | undefined = $state();
+  let dueDateValue: CalendarDate | undefined = $state();
   let asyncState: AsyncState = $state("idle");
 
   const currentAction = $derived(action === "add" ? createBillingInfo : updateBillingInfo);
@@ -117,6 +120,7 @@
     return {
       id: billingInfo.id,
       date: toUtcIso(toCalendarDate(billingInfo.date)),
+      dueDate: billingInfo.dueDate ? toUtcIso(toCalendarDate(billingInfo.dueDate)) : "",
       balance: billingInfo.balance,
       totalkWh: billingInfo.totalkWh,
       status: toStatus(billingInfo.status),
@@ -158,6 +162,7 @@
   const FORM_VALID = $derived(
     isBillFormValid({
       date: currentAction.fields.date.value() ?? toUtcIso(dateValue),
+      dueDate: currentAction.fields.dueDate.value() ?? toUtcIso(dueDateValue),
       balance: toNumber(currentAction.fields.balance.value()),
       totalkWh: toNumber(currentAction.fields.totalkWh.value()),
       status: currentAction.fields.status.value(),
@@ -188,6 +193,7 @@
   function initialize() {
     if (action === "update" && billingInfo) {
       dateValue = toCalendarDate(billingInfo.date);
+      dueDateValue = billingInfo.dueDate ? toCalendarDate(billingInfo.dueDate) : undefined;
       //@ts-expect-error id exists for update action
       currentAction.fields.id.set(billingInfo.id);
       currentAction.fields.balance.set(billingInfo.balance);
@@ -196,9 +202,11 @@
     } else {
       pending = false;
       dateValue = billingInfo ? firstOfNextMonth(billingInfo.date) : undefined;
+      dueDateValue = undefined;
     }
-    // Sync date with action fields so client-side validation can run
+    // Sync dates with action fields so client-side validation can run
     currentAction.fields.date.set(toUtcIso(dateValue));
+    currentAction.fields.dueDate.set(toUtcIso(dueDateValue));
 
     subMeters =
       billingInfo?.subMeters.map((sub) => ({
@@ -368,6 +376,15 @@
           id="{identity}-date"
           bind:value={dateValue}
           field={currentAction.fields.date}
+        />
+
+        <BillingDateField
+          id="{identity}-due-date"
+          bind:value={dueDateValue}
+          field={currentAction.fields.dueDate}
+          label="Due date"
+          description="Optional; shows overdue once it passes unpaid"
+          required={false}
         />
 
         <Field.Field>

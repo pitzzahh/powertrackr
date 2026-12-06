@@ -2,9 +2,12 @@ import * as v from "valibot";
 import type { ImportBillingItem } from "#lib/types/import.js";
 import {
   DATE_STRING_FIELD,
+  OPTIONAL_DATE_STRING_FIELD,
   POSITIVE_NUMBER_FIELD,
   READING_FIELD,
   STATUS_WITH_DEFAULT_FIELD,
+  isDueOnOrAfterBillDate,
+  DUE_BEFORE_BILL_DATE_MESSAGE,
 } from "./shared.js";
 
 /**
@@ -21,13 +24,20 @@ export const IMPORT_SUB_METER_SCHEMA = v.object({
   reading: v.optional(READING_FIELD),
 });
 
-export const IMPORT_BILL_FORM_SCHEMA = v.object({
-  date: DATE_STRING_FIELD,
-  balance: POSITIVE_NUMBER_FIELD,
-  totalkWh: POSITIVE_NUMBER_FIELD,
-  subMeters: v.fallback(v.array(IMPORT_SUB_METER_SCHEMA), []),
-  status: STATUS_WITH_DEFAULT_FIELD,
-});
+export const IMPORT_BILL_FORM_SCHEMA = v.pipe(
+  v.object({
+    date: DATE_STRING_FIELD,
+    dueDate: OPTIONAL_DATE_STRING_FIELD,
+    balance: POSITIVE_NUMBER_FIELD,
+    totalkWh: POSITIVE_NUMBER_FIELD,
+    subMeters: v.fallback(v.array(IMPORT_SUB_METER_SCHEMA), []),
+    status: STATUS_WITH_DEFAULT_FIELD,
+  }),
+  v.forward(
+    v.partialCheck([["date"], ["dueDate"]], isDueOnOrAfterBillDate, DUE_BEFORE_BILL_DATE_MESSAGE),
+    ["dueDate"]
+  )
+);
 
 export const IMPORT_BILLING_FILE_SCHEMA = v.object({ file: v.file() });
 

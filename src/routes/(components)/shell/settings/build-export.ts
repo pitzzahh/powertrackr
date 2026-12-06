@@ -27,8 +27,10 @@ export function buildExport(infos: ExtendedBillingInfo[]) {
       .map(toPayment);
     for (const p of billPayments) payments.set(p.id, p);
 
+    const dueDate = iso(info.dueDate);
     items.push({
       date,
+      ...(dueDate && { dueDate }),
       totalkWh: Number(info.totalkWh ?? 0),
       balance: Number(info.balance ?? 0),
       status: info.status ?? "pending",
@@ -45,6 +47,7 @@ export function buildExport(infos: ExtendedBillingInfo[]) {
       id: info.id,
       userId: info.userId,
       date,
+      dueDate: dueDate ?? null,
       totalkWh: Number(info.totalkWh ?? 0),
       balance: Number(info.balance ?? 0),
       status: info.status,

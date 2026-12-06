@@ -16,6 +16,7 @@ const bill: ExtendedBillingInfo = {
   id: "b1",
   userId: "u1",
   date: at,
+  dueDate: null,
   totalkWh: 100,
   balance: 1200,
   payPerkWh: 12,
@@ -59,6 +60,15 @@ describe("buildExport", () => {
     const { payload } = buildExport([{ ...bill, subMeters: [pendingSub] }]);
     const [item] = parseImportItems(payload.items);
     expect(item?.subMeters).toEqual([{ label: "Unit A", status: "pending" }]);
+  });
+
+  it("carries the due date through export and re-import", () => {
+    const dueDate = new Date("2026-04-15T00:00:00.000Z");
+    const { payload } = buildExport([{ ...bill, dueDate }]);
+    const [item] = parseImportItems(payload.items);
+    expect(item?.dueDate).toBe("2026-04-15T00:00:00.000Z");
+    expect(payload.billingInfos[0].dueDate).toBe("2026-04-15T00:00:00.000Z");
+    expect(parseImportItems(buildExport([bill]).payload.items)[0]?.dueDate).toBeUndefined();
   });
 
   it("collects each payment once and counts the rows", () => {

@@ -33,7 +33,7 @@
   import { onMount } from "svelte";
   import { page } from "$app/state";
   import { showSuccess, showWarning } from "#lib/components/toast/index.js";
-  import { formatNumber } from "#lib/utils/format.js";
+  import { formatDate, formatNumber } from "#lib/utils/format.js";
   import {
     ChartArea,
     ChartBar,
@@ -48,6 +48,8 @@
   import { useLatestBillingStore } from "#lib/stores/latest-billing.svelte.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { TimeRangeOption } from "#lib/types/chart.js";
+  import * as Alert from "#lib/components/ui/alert/index.js";
+  import { describeDue, isOverdue, nextDueBill } from "#lib/utils/due.js";
 
   let { data } = $props();
 
@@ -58,6 +60,7 @@
   let openNewBill = $state(false);
   // Shared by both charts: picking a range in either card filters both.
   let timeRange = $state<TimeRangeOption["value"]>("1y");
+  const nextDue = $derived(nextDueBill(billingStore.extendedBillingInfos));
 
   onMount(() => {
     if (!data.user) return;
@@ -117,6 +120,18 @@
   </div>
 
   {@render Metrics()}
+
+  {#if nextDue?.dueDate}
+    <Alert.Root variant={isOverdue(nextDue) ? "destructive" : "warning"}>
+      <Alert.Title>
+        {describeDue(nextDue)}: bill of {formatDate(nextDue.date)}
+      </Alert.Title>
+      <Alert.Description>
+        {formatNumber(nextDue.balance)} due {formatDate(nextDue.dueDate)}.
+        <a href="/history" class="underline underline-offset-4">View history</a>
+      </Alert.Description>
+    </Alert.Root>
+  {/if}
 
   <section>
     <ChartArea

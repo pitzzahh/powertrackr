@@ -61,6 +61,7 @@ export async function createBillingInfoLogic(
 ): Promise<BillingInfo> {
   const { date, totalkWh, balance, status, subMeters } = data;
   const payPerkWh = calculatePayPerKwh(balance, totalkWh);
+  const dueDate = toDueDate(data.dueDate);
 
   const user = await db().query.user.findFirst({ where: { id: userId } });
   if (user?.ownerId) {
@@ -94,6 +95,7 @@ export async function createBillingInfoLogic(
           id: billingInfoId,
           userId,
           date: new Date(date),
+          dueDate,
           totalkWh,
           balance,
           status,
@@ -178,6 +180,7 @@ export async function createBillingInfoLogic(
         id: billingInfoId,
         userId,
         date: new Date(date),
+        dueDate,
         totalkWh,
         balance,
         status,
@@ -253,7 +256,7 @@ export async function updateBillingInfoLogic(
   } = await getBillingInfoBy({
     query: { userId, id: billingInfoId },
     options: {
-      fields: ["id", "date", "status", "balance", "totalkWh", "paymentId"],
+      fields: ["id", "date", "dueDate", "status", "balance", "totalkWh", "paymentId"],
       with_payment: true,
       with_sub_meters_with_payment: true,
     },
@@ -268,9 +271,12 @@ export async function updateBillingInfoLogic(
     throw error(403, "Tenant accounts cannot create billing records");
   }
 
+  const { dueDate, ...restUpdate } = updateData;
   const updatedData = {
-    ...updateData,
+    ...restUpdate,
     date: new Date(updateData.date),
+    // Absent leaves the due date alone; "" clears it.
+    ...(dueDate !== undefined && { dueDate: toDueDate(dueDate) }),
     ...(updateData.status && {
       status: updateData.status as string,
     }),
@@ -848,4 +854,9 @@ export async function assertBillingsDeletable(userId: string, billingIds: string
       );
     }
   }
+}
+
+// Forms send "" for "no due date"; store that as NULL.
+function toDueDate(value: string | undefined): Date | null {
+  return value ? new Date(value) : null;
 }

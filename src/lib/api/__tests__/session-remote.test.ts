@@ -66,7 +66,10 @@ async function seed() {
 
 const sessionIds = async (userId: string) =>
   (
-    await db().select({ id: sessionTable.id }).from(sessionTable).where(eq(sessionTable.userId, userId))
+    await db()
+      .select({ id: sessionTable.id })
+      .from(sessionTable)
+      .where(eq(sessionTable.userId, userId))
   ).map((r) => r.id);
 
 describe("getMySessions", () => {

@@ -10,6 +10,7 @@ import { createRawSnippet } from "svelte";
 import { HistoryDataTableRowActions, SubPaymentsButton } from ".";
 import { formatDate, formatNumber } from "#lib/utils/format.js";
 import { convertToNormalText } from "#lib/utils/text.js";
+import { describeDue, isOverdue, OVERDUE_FILTER } from "#lib/utils/due.js";
 
 export function historyTableColumns() {
   return [
@@ -51,6 +52,35 @@ export function historyTableColumns() {
       filterFn: (row, id, value) => {
         const dateStr = formatDate(row.getValue(id)) as string;
         return dateStr === value || dateStr.toLowerCase().includes(value.toLowerCase());
+      },
+    },
+    {
+      id: "dueDate",
+      // Sort by time, bills without a due date last.
+      accessorFn: (row) => (row.dueDate ? new Date(row.dueDate).getTime() : undefined),
+      sortUndefined: "last",
+      header: ({ column }) =>
+        renderComponent(DataTableColumnHeader<ExtendedBillingInfoTableView, unknown>, {
+          column,
+          title: "Due",
+        }),
+      cell: ({ row }) => {
+        const bill = row.original;
+        if (!bill.dueDate) return "—";
+        const formatted = formatDate(bill.dueDate);
+        const hint = describeDue(bill);
+        return renderComponent(Badge, {
+          variant: isOverdue(bill) ? "destructive" : "outline",
+          title: hint ?? formatted,
+          children: createRawSnippet(() => ({
+            render: () => `<span>${hint ? `${formatted} · ${hint}` : formatted}</span>`,
+          })),
+        });
+      },
+      filterFn: (row, _id, value) => {
+        if (value === OVERDUE_FILTER) return isOverdue(row.original);
+        const { dueDate } = row.original;
+        return !!dueDate && formatDate(dueDate).toLowerCase().includes(String(value).toLowerCase());
       },
     },
     {
@@ -100,10 +130,6 @@ export function historyTableColumns() {
       },
       cell: ({ row }) => formatNumber(row.original.balance),
       filterFn: (row, id, value) => {
-        console.log({
-          balance: row.getValue(id),
-          value,
-        });
         const balanceStr = String(row.getValue(id));
         return balanceStr === value || balanceStr.toLowerCase().includes(value.toLowerCase());
       },

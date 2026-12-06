@@ -7,6 +7,10 @@
     value: CalendarDate | undefined;
     /** The form's date field, kept in sync as a midnight-UTC ISO string. */
     field: RemoteFormField<string>;
+    label?: string;
+    description?: string;
+    /** Optional fields get a Clear button; clearing sends "" (no date). */
+    required?: boolean;
   };
 
   const PRESETS = [
@@ -29,7 +33,14 @@
   import { formatDate } from "#lib/utils/format.js";
   import { toUtcIso } from "./billing-form-utils.js";
 
-  let { id, value = $bindable(), field }: BillingDateFieldProps = $props();
+  let {
+    id,
+    value = $bindable(),
+    field,
+    label = "Date",
+    description = "Pick billing date",
+    required = true,
+  }: BillingDateFieldProps = $props();
 
   let open = $state(false);
 
@@ -41,7 +52,7 @@
 </script>
 
 <Field.Field>
-  <Label for={id} class="px-1">Date</Label>
+  <Label for={id} class="px-1">{label}</Label>
   <Popover.Root bind:open>
     <Popover.Trigger {id}>
       {#snippet child({ props })}
@@ -71,9 +82,15 @@
             {preset.label}
           </Button>
         {/each}
+        {#if !required && value}
+          <Button variant="ghost" size="sm" class="grow" onclick={() => pick(undefined)}>
+            Clear
+          </Button>
+        {/if}
       </div>
     </Popover.Content>
   </Popover.Root>
-  <input hidden {...field.as("text")} value={toUtcIso(value)} required />
-  <Field.Description>Pick billing date</Field.Description>
+  <input hidden {...field.as("text")} value={toUtcIso(value)} {required} />
+  <Field.Description>{description}</Field.Description>
+  <Field.Error errors={field.issues()} />
 </Field.Field>

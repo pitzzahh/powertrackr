@@ -309,6 +309,8 @@ export const getCurrentBilling = query(EMPTY_SCHEMA, async (): Promise<ComputedB
     .select({
       billingInfoId: tenantReading.billingInfoId,
       date: billingInfo.date,
+      dueDate: billingInfo.dueDate,
+      status: tenantReading.status,
       reading: tenantReading.reading,
       usageKwh: tenantReading.subkWh,
       payPerkWh: billingInfo.payPerkWh,
@@ -330,6 +332,8 @@ export const getCurrentBilling = query(EMPTY_SCHEMA, async (): Promise<ComputedB
   return {
     billingInfoId: row.billingInfoId,
     date: row.date,
+    dueDate: row.dueDate,
+    status: row.status,
     reading: row.reading,
     usageKwh: row.usageKwh,
     payPerkWh: row.payPerkWh,

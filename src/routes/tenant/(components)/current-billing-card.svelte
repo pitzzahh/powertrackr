@@ -9,8 +9,11 @@
   import { InvoiceIcon } from "#lib/assets/icons.js";
   import { formatDate, formatEnergy, formatNumber } from "#lib/utils/format.js";
   import StatRow from "./stat-row.svelte";
+  import { describeDue, isOverdue } from "#lib/utils/due.js";
 
   let { billing }: CurrentBillingCardProps = $props();
+
+  const dueHint = $derived(describeDue(billing));
 </script>
 
 <Card.Root class="h-full">
@@ -28,5 +31,13 @@
     <StatRow label="Usage" value={formatEnergy(billing.usageKwh)} />
     <StatRow label="Rate" value="{formatNumber(billing.payPerkWh)}/kWh" />
     <StatRow label="Amount due" value={formatNumber(billing.amount)} emphasis />
+    {#if billing.dueDate}
+      <StatRow label="Due date" value={formatDate(billing.dueDate)} />
+    {/if}
+    {#if dueHint}
+      <p class={["text-sm font-medium", isOverdue(billing) ? "text-destructive" : "text-warning-strong"]}>
+        {dueHint}
+      </p>
+    {/if}
   </Card.Content>
 </Card.Root>

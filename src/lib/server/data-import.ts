@@ -55,6 +55,7 @@ export async function importBillingHandler(
         await createBillingInfoLogic(
           {
             date: item.date,
+            dueDate: item.dueDate,
             totalkWh: item.totalkWh,
             balance: item.balance,
             status: item.status,

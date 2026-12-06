@@ -44,6 +44,19 @@ export const DATE_STRING_FIELD = v.pipe(
   v.check((val) => !!val, "is required")
 );
 
+// An optional date. Forms cannot send null, so "" means "no date" (and clears it on update).
+export const OPTIONAL_DATE_STRING_FIELD = v.optional(
+  v.pipe(
+    v.string(),
+    v.check((val) => val === "" || !Number.isNaN(Date.parse(val)), "must be a valid date")
+  )
+);
+
+// A bill's due date may not fall before the bill date (used with v.partialCheck).
+export const isDueOnOrAfterBillDate = (input: { date: string; dueDate?: string }) =>
+  !input.dueDate || Date.parse(input.dueDate) >= Date.parse(input.date);
+export const DUE_BEFORE_BILL_DATE_MESSAGE = "must be on or after the bill date";
+
 // Billing amounts and totals: strictly positive.
 export const POSITIVE_NUMBER_FIELD = v.pipe(
   v.number("must be a number"),

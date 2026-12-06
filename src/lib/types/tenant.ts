@@ -31,8 +31,10 @@ export type PendingBilling = Pick<BillingInfo, "date"> & {
 
 /** A billing period whose bill has been computed for this tenant (reading
  * submitted and payment materialized). */
-export type ComputedBilling = Pick<BillingInfo, "date" | "payPerkWh"> & {
+export type ComputedBilling = Pick<BillingInfo, "date" | "dueDate" | "payPerkWh"> & {
   billingInfoId: BillingInfo["id"];
+  /** This tenant's payment status for the period (not the owner's bill status). */
+  status: TenantReading["status"];
   reading: NonNullable<TenantReading["reading"]>;
   usageKwh: NonNullable<TenantReading["subkWh"]>;
   amount: number;

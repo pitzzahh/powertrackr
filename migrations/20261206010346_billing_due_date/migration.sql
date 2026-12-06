@@ -1,0 +1,1 @@
+ALTER TABLE `billing_info` ADD `due_date` integer;

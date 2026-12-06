@@ -75,6 +75,26 @@ describe("BILL_FORM_SCHEMA", () => {
   });
 });
 
+describe("BILL_FORM_SCHEMA due date", () => {
+  const base = { date: "2026-09-01", totalkWh: 200, balance: 2000, status: "pending", subMeters: [] };
+
+  it("accepts no due date, an empty one, or one on or after the bill date", () => {
+    for (const dueDate of [undefined, "", "2026-09-01", "2026-09-15"]) {
+      expect(v.safeParse(BILL_FORM_SCHEMA, { ...base, dueDate }).success).toBe(true);
+    }
+  });
+
+  it("rejects a due date before the bill date, on the dueDate field", () => {
+    const result = v.safeParse(BILL_FORM_SCHEMA, { ...base, dueDate: "2026-08-31" });
+    expect(result.success).toBe(false);
+    expect(result.issues?.[0].path?.map((p) => p.key)).toEqual(["dueDate"]);
+  });
+
+  it("rejects a due date that is not a date", () => {
+    expect(v.safeParse(BILL_FORM_SCHEMA, { ...base, dueDate: "soon" }).success).toBe(false);
+  });
+});
+
 describe("UPDATE_BILLING_INFO_SCHEMA", () => {
   it("requires the billing id and accepts omitted readings", () => {
     const result = v.safeParse(UPDATE_BILLING_INFO_SCHEMA, {
