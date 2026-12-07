@@ -56,3 +56,45 @@ invocation_logs = false
 
 [observability.traces]
 enabled = false
+
+# Worker Previews (`wrangler preview`, one per PR branch). Nothing here is
+# inherited from the top level. Runtime secrets live on the Preview base config:
+# `wrangler preview base-config secret put <KEY>`.
+[previews]
+[previews.vars]
+PUBLIC_EMAIL_VERIFICATION_TIMEOUT_MINUTES = "1"
+TURNSTILE_SITE_KEY = "0x4AAAAAAELwssik2qD1noZv"
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "powertrackr-db-preview"
+database_id = "7243f66d-17e3-4cf4-bd04-be75f543a4c3"
+
+# Own namespaces so preview traffic never eats production rate-limit budget.
+[[previews.ratelimits]]
+name = "EMAIL_RATE_LIMITER"
+namespace_id = "2002"
+  [previews.ratelimits.simple]
+  limit = 5
+  period = 60
+
+[[previews.ratelimits]]
+name = "REGISTRATION_RATE_LIMITER"
+namespace_id = "2003"
+  [previews.ratelimits.simple]
+  limit = 3
+  period = 60
+
+[[previews.ratelimits]]
+name = "LOGIN_RATE_LIMITER"
+namespace_id = "2004"
+  [previews.ratelimits.simple]
+  limit = 10
+  period = 60
+
+[[previews.ratelimits]]
+name = "IMPORT_RATE_LIMITER"
+namespace_id = "2005"
+  [previews.ratelimits.simple]
+  limit = 5
+  period = 60
