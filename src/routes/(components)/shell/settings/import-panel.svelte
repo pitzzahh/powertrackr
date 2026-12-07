@@ -218,7 +218,14 @@
     </AlertDialog.Header>
     <AlertDialog.Footer class="flex flex-row justify-end gap-2">
       <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-      <AlertDialog.Action destructive onclick={() => formEl?.requestSubmit()}>
+      <AlertDialog.Action
+        destructive
+        onclick={() => {
+          // bits-ui's Action does not close the dialog, which would hide the result
+          confirmOpen = false;
+          formEl?.requestSubmit();
+        }}
+      >
         Delete and replace
       </AlertDialog.Action>
     </AlertDialog.Footer>

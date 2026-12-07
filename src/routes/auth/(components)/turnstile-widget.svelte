@@ -56,8 +56,10 @@
   }
 </script>
 
+<!-- The widget draws its border inside its iframe, which loses the right edge at some zoom
+     levels. Crop that 1px border off every side and draw our own on the page instead. -->
 <div
-  class="cf-turnstile"
+  class="cf-turnstile overflow-hidden rounded-sm border border-border leading-[0] [&>div]:-m-px"
   data-sitekey={siteKey}
   data-action="turnstile-spin-v2"
   bind:this={container}
